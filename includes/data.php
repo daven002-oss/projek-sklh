@@ -10,9 +10,9 @@
 // ---------- Home page hero slides (the big picture) ----------
 // Not in the database yet. Put real pictures here, e.g. 'image' => 'images/hero/slide1.jpg'
 $heroSlides = [
-    ['image' => '', 'alt' => 'Hero slide 1'],
-    ['image' => '', 'alt' => 'Hero slide 2'],
-    ['image' => '', 'alt' => 'Hero slide 3'],
+    ['image' => 'images/hero/hero-1.jpg', 'alt' => 'VELA Art Space - green stone and gold lines'],
+    ['image' => 'images/hero/hero-2.jpg', 'alt' => 'VELA Art Space - blue marble and sand'],
+    ['image' => 'images/hero/hero-3.jpg', 'alt' => 'VELA Art Space - cream plaster and shadows'],
 ];
 
 $pdo = db();

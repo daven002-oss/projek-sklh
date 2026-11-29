@@ -15,7 +15,7 @@ SET NAMES utf8mb4;
 INSERT INTO users (id, username, email, password_hash, display_name, title, bio, location, is_admin) VALUES
 (1, 'admin', 'admin@vela.test', '$2y$10$YtUzBmHv8doSMI6c.nSjN.SNDQtXLDxk4iXT.6ACuS19S9vpKz7s.', 'VELA Admin', 'Administrator', NULL, 'Jakarta, Indonesia', 1),
 (2, 'alyaputri', 'alya@vela.test', '$2y$10$D..BSQ7fsMUjTP.3mvZ72OlX9Hip0.M0vsp914oxY6cthJOC8iW0O', 'Alya Putri', 'Art enthusiast', 'Finding inspiration in everyday colours, quiet landscapes, and the artists who see things a little differently.', 'Jakarta, Indonesia', 0),
-(3, 'ralphedwards', 'ralph@vela.test', '$2y$10$VjCoWe9IZjbAYmWy./fEi.2FihpilQ3GZeAZOxMUCbaMpsVXTFFJq', 'Ralph Edwards', 'Art enthusiast', NULL, NULL, 0);
+(3, 'ralphedwards', 'ralph@vela.test', '$2y$10$D..BSQ7fsMUjTP.3mvZ72OlX9Hip0.M0vsp914oxY6cthJOC8iW0O', 'Ralph Edwards', 'Art enthusiast', NULL, NULL, 0);
 
 -- Artists (the first four are the 'Top Artists')
 INSERT INTO artists (id, name, joined_on, is_featured) VALUES

@@ -24,7 +24,7 @@ Demo logins (change or delete them before the site goes online):
 | Normal user (Nadia) | `nadia@vela.test` | `User1234` |
 | Every artist, e.g. Makoto | `makoto@vela.test` (username as a slug, `@vela.test`) | `Artist1234` |
 
-Every artist already in the gallery has their own account (see **Users**). Ralph Edwards' account has no usable password.
+Every artist already in the gallery has their own account (see **Users**). Ralph Edwards (`ralph@vela.test`) uses `User1234`.
 
 New people can register on the Sign up page.
 
@@ -131,4 +131,5 @@ All admin buttons post to `admin-action.php`, which checks who is allowed, so th
 - My profile: tabs for **Saved artworks**, **Following** and **Scheduled events**. Normal users see **Log Out**; admins (`is_admin = 1`) also see **Admin Overview**.
 - Not logged in, pressing a heart / Follow / Schedule button sends you to the login page.
 - Showcase and artwork pages get a **Comment...** box for logged-in visitors.
+- Home slider pictures are `images/hero/hero-1..3.jpg` (list in `includes/data.php`); the logo is `images/logo.png` (set in `includes/config.php`). Privacy & Policy text lives in `pages/privacy.php`.
 - Still to do: the "Forgot password?" link does nothing yet.
