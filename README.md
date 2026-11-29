@@ -13,7 +13,7 @@ PHP + HTML + CSS + JavaScript site with a MySQL database (Laragon / phpMyAdmin).
 If your MySQL uses another user, password or port, change `includes/db_config.php`.
 Without phpMyAdmin you can also run `php database/install.php` from this folder.
 
-**Upgrading from an earlier zip?** Import `vela_artspace.sql` again (starts fresh, erases your data). This version changes the chat tables and adds accounts for every artist, so there is no upgrade script for #8 -> #9 (`upgrade_from_7.sql` only covers #7 -> #8).
+**Upgrading from an earlier zip?** Import `vela_artspace.sql` again (starts fresh, erases your data). Newer versions changed the chat tables, added accounts for every artist and added the `reports` table, so there is no upgrade script after #8 (`upgrade_from_7.sql` only covers #7 -> #8).
 
 Demo logins (change or delete them before the site goes online):
 
@@ -111,6 +111,12 @@ New people can register on the Sign up page.
 - **Contact owner** (artwork page) and **Contact publisher** (event page) open a private chat with that person, with the artwork/event attached as "About:".
 - Admins read the same chats in Admin Space -> Messages.
 
+## Reports
+
+- Logged-in users see a **Report** link on artworks, showcases, comments and public profiles (never on their own things). A pop-up asks for a reason (spam, inappropriate, harassment, copyright, fake account, other) and optional details (max 500 characters). Logged-out visitors are sent to the login page.
+- Abuse protection (`includes/reports.php`, checked on the server): one report per person per item (UNIQUE key in `reports`), no reporting your own content or account, at most 5 reports per hour and 20 waiting at a time, and reporting is paused if admins dismissed 5 of your reports in the last 30 days. Change the numbers at the top of `includes/reports.php`.
+- Reports are saved in the `reports` table with a snapshot of the title, so they stay readable after the content is removed.
+
 ## Admin Space (admins only: `admin.php`)
 
 | Page | What it does |
@@ -120,6 +126,7 @@ New people can register on the Sign up page.
 | Users (`admin-users.php`) | Username, Joined at, Status (Admin/User), Action (Delete). **Only `admin@vela.test`** can make someone an admin or a normal user, or delete another admin. Change that account in `includes/config.php` (`SUPER_ADMIN_EMAIL`) |
 | Review Submissions (`admin-review.php`) | Artworks and Events tabs; Awaiting review / Published / Drafts, one submission at a time: **Approve & publish** or **Request changes** |
 | All events (`admin-events.php`) | Every event, with search and Delete |
+| Reports (`admin-reports.php`) | Filter by status (Needs review, Open, Reviewing, Resolved, Dismissed) and type, search. Per report: change status + note, **Remove** the artwork/showcase/comment, **Unpublish** an artwork, **Warn** the poster by private message, or **Delete** the account (same admin rules as the Users page). Removing or deleting closes every waiting report about it. The menu shows how many reports are waiting |
 | Messages (`admin-messages.php`) | Inbox, reply, Ignore, Mark all as read |
 
 All admin buttons post to `admin-action.php`, which checks who is allowed, so the rules can't be skipped by editing the page.
@@ -131,5 +138,5 @@ All admin buttons post to `admin-action.php`, which checks who is allowed, so th
 - My profile: tabs for **Saved artworks**, **Following** and **Scheduled events**. Normal users see **Log Out**; admins (`is_admin = 1`) also see **Admin Overview**.
 - Not logged in, pressing a heart / Follow / Schedule button sends you to the login page.
 - Showcase and artwork pages get a **Comment...** box for logged-in visitors.
-- Home slider pictures are `images/hero/hero-1..3.jpg` (list in `includes/data.php`); the logo is `images/logo.png` (set in `includes/config.php`). Privacy & Policy text lives in `pages/privacy.php`.
+- Home slider pictures are `images/hero/hero-1..3.jpg` (list in `includes/data.php`); the logo is `images/logo.png` (set in `includes/config.php`). Privacy & Policy text lives in `pages/privacy.php`; it describes what the code really does (cookies, uploads, chats, deletion), so update it whenever you add a feature that changes how data is handled (email sending, analytics, password reset, self-service account deletion) and change its "Last updated" date.
 - Still to do: the "Forgot password?" link does nothing yet.

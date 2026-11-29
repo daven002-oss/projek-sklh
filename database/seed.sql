@@ -191,3 +191,14 @@ INSERT INTO chat_messages (conversation_id, sender_id, body, artwork_id, read_at
 (4, 1,  'Thank you, D0ria. We have updated the artwork page.', NULL, NOW(), NOW() - INTERVAL 47 HOUR),
 (5, 2,  'Hi Makoto, is Golden lake still available?', 8, NOW(), NOW() - INTERVAL 5 HOUR),
 (5, 4,  'Hi Alya! Yes it is. Send me your offer and we can talk about the details.', NULL, NULL, NOW() - INTERVAL 4 HOUR);
+
+-- Demo reports for the admin "Reports" page (a spam comment, a fake-account claim being checked, a dismissed copyright claim)
+INSERT INTO reports (reporter_id, target_type, target_id, target_user_id, target_label, reason, details, status, admin_note, action_taken, handled_by, handled_at, created_at)
+SELECT 2, 'comment', c.id, c.user_id, CONCAT(u.display_name, ': ', LEFT(c.body, 100)), 'spam', 'Looks like copy-pasted filler text.', 'open', '', '', NULL, NULL, NOW() - INTERVAL 2 HOUR
+  FROM comments c JOIN users u ON u.id = c.user_id WHERE c.id = 1;
+INSERT INTO reports (reporter_id, target_type, target_id, target_user_id, target_label, reason, details, status, admin_note, action_taken, handled_by, handled_at, created_at)
+SELECT 28, 'user', u.id, u.id, u.display_name, 'impersonation', 'This account uses the same name as another artist I follow.', 'reviewing', 'Checking with the user.', '', 1, NOW() - INTERVAL 1 HOUR, NOW() - INTERVAL 5 HOUR
+  FROM users u WHERE u.id = 9;
+INSERT INTO reports (reporter_id, target_type, target_id, target_user_id, target_label, reason, details, status, admin_note, action_taken, handled_by, handled_at, created_at)
+SELECT 4, 'artwork', w.id, u.id, w.title, 'copyright', '', 'dismissed', 'Original work, confirmed with the artist.', 'Dismissed, no action needed', 1, NOW() - INTERVAL 1 DAY, NOW() - INTERVAL 2 DAY
+  FROM artworks w JOIN users u ON u.artist_id = w.artist_id WHERE w.id = 3;

@@ -31,6 +31,7 @@
                 <button class="c-reply" type="button" aria-label="Reply">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>
                 </button>
+                <?= report_button('comment', (int) $comment['id'], 'this comment by ' . $comment['name'], (int) $comment['user_id'], 'btn-report btn-report-sm') ?>
             </div>
         </article>
     <?php endforeach; ?>

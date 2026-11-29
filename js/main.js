@@ -206,6 +206,26 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
+    // ---------- Report pop-up: any button with data-report-type opens it ----------
+    var reportDialog = document.getElementById('report-dialog');
+    if (reportDialog) {
+        document.querySelectorAll('[data-report-type]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var form = reportDialog.querySelector('form');
+                form.elements['type'].value = btn.getAttribute('data-report-type');
+                form.elements['id'].value = btn.getAttribute('data-report-id');
+                form.elements['reason'].selectedIndex = 0;
+                form.elements['details'].value = '';
+                reportDialog.querySelector('[data-report-name]').textContent = btn.getAttribute('data-report-label') || '';
+                if (reportDialog.showModal) reportDialog.showModal();
+            });
+        });
+        reportDialog.querySelector('form').addEventListener('submit', function (event) {
+            var submit = event.target.querySelector('button[type=submit]');
+            if (submit) { submit.disabled = true; }     // one click = one report (no double send)
+        });
+    }
+
     // Profile picture preview in Edit profile
     var avatarInput = document.querySelector('[data-avatar-input]');
     var avatarPreview = document.querySelector('[data-avatar-preview]');

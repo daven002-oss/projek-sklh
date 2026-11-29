@@ -119,7 +119,7 @@ function get_comments(string $type, int $id): array
 {
     $column = $type === 'showcase' ? 'showcase_id' : 'artwork_id';
     $stmt = db()->prepare(
-        "SELECT u.display_name AS name, c.created_at, c.body
+        "SELECT c.id, c.user_id, u.display_name AS name, c.created_at, c.body
            FROM comments c JOIN users u ON u.id = c.user_id
           WHERE c.$column = ?
           ORDER BY c.created_at, c.id"
@@ -127,7 +127,7 @@ function get_comments(string $type, int $id): array
     $stmt->execute([$id]);
     $out = [];
     foreach ($stmt->fetchAll() as $r) {
-        $out[] = ['name' => $r['name'], 'date' => date('M j, Y', strtotime($r['created_at'])), 'text' => $r['body']];
+        $out[] = ['id' => (int) $r['id'], 'user_id' => (int) $r['user_id'], 'name' => $r['name'], 'date' => date('M j, Y', strtotime($r['created_at'])), 'text' => $r['body']];
     }
     return $out;
 }

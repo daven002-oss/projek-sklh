@@ -23,6 +23,7 @@ if (!$show) {
 $pageTitle  = $show ? $show['title'] : 'Showcase not found';
 $activePage = 'showcase';   // "Artwork showcase" stays underlined in the header
 require __DIR__ . '/../includes/header.php';
+echo flash_html();
 ?>
 
 <?php if ($show): ?>
@@ -34,6 +35,7 @@ require __DIR__ . '/../includes/header.php';
                 <h1><?= e($show['title']) ?></h1>
                 <p class="sv-by">By : <?= artist_link((int) $show['artist_id'], $show['by']) ?></p>
                 <p class="sv-desc"><?= e($show['description']) ?></p>
+                <?= report_button('showcase', (int) $show['id'], 'the showcase "' . $show['title'] . '"', artist_user_id((int) $show['artist_id'])) ?>
             </div>
         </div>
 

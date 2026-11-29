@@ -42,6 +42,8 @@ $footerLinks = [
     </div>
 </footer>
 
+<?php if (empty($adminLayout) && is_logged_in()) { require __DIR__ . '/report_dialog.php'; } ?>
+
 <script src="../js/main.js"></script>
 </body>
 </html>

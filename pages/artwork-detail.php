@@ -20,6 +20,7 @@ if (!$art) {
 $pageTitle  = $art ? $art['title'] : 'Artwork not found';
 $activePage = '';   // not in the header menu any more, so nothing is underlined
 require __DIR__ . '/../includes/header.php';
+echo flash_html();
 ?>
 
 <div class="page-title">
@@ -51,6 +52,7 @@ require __DIR__ . '/../includes/header.php';
             <?php if ($ownerId !== null && (!$meNow || $meNow['id'] !== $ownerId)): ?>
                 <a class="btn" href="<?= $meNow ? 'messages.php?with=' . $ownerId . '&amp;artwork=' . (int) $art['id'] : 'login.php' ?>">Contact owner</a>
             <?php endif; ?>
+            <?= report_button('artwork', (int) $art['id'], 'the artwork "' . $art['title'] . '"', $ownerId) ?>
         </div>
     </section>
 

@@ -70,15 +70,18 @@ main {
 /* ---------- Buttons ---------- */
 .btn {
     display: inline-block;
-    border: 0;
+    border: 1.5px solid var(--btn);
     border-radius: 6px;
     background: var(--btn);
     color: #fff;
-    padding: 10px 20px;
+    padding: 9px 20px;
     font: 600 .8rem 'Poppins', sans-serif;
     cursor: pointer;
 }
-.btn:hover { background: #000; }
+.btn:hover { background: #000; border-color: #000; }
+/* same shape and height as .btn, but white (used next to a .btn, e.g. Follow + Message) */
+.btn-line { background: #fff; color: #111; border-color: #111; }
+.btn-line:hover { background: #111; color: #fff; }
 
 .btn-outline {
     display: inline-flex;
@@ -370,6 +373,7 @@ main {
 .schedule-box dt { font-weight: 600; }
 .schedule-box dd { margin: 0; color: #444; }
 .schedule-box .note { font-size: .7rem; color: var(--muted); }
+.schedule-box .note + .btn { margin-top: 12px; }
 
 /* ---------- Login / Sign up ---------- */
 .auth { max-width: 585px; margin: 24px auto 48px; text-align: center; }
@@ -576,16 +580,16 @@ main {
 
 .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--line); }
 .tab {
-    padding: 12px 16px;
+    padding: 12px 12px;
     margin-bottom: -1px;
     border: 0;
     border-bottom: 3px solid transparent;
     background: none;
-    font: 500 .95rem 'Poppins', sans-serif;
+    font: 500 .9rem 'Poppins', sans-serif;
     color: #666;
     cursor: pointer;
 }
-.tab small { margin-left: 14px; font-size: .75rem; font-weight: 500; }
+.tab small { margin-left: 8px; font-size: .75rem; font-weight: 500; }
 .tab:hover { color: #111; }
 .tab.active { border-bottom-color: #111; color: #111; font-weight: 700; }
 
@@ -662,7 +666,7 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, .55); }
 dialog.modal-small { width: min(420px, calc(100vw - 32px)); }
 .modal h2 { margin-bottom: 14px; font-size: 1.35rem; font-weight: 700; }
 .modal label { display: block; margin: 14px 0 6px; font-size: .8rem; font-weight: 600; }
-.modal input[type="text"], .modal textarea {
+.modal input[type="text"], .modal textarea, .modal select {
     width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
     background: #fff; font: .9rem 'Poppins', sans-serif; color: var(--ink);
 }
@@ -696,7 +700,7 @@ dialog.modal-small { width: min(420px, calc(100vw - 32px)); }
 .btn-black-lg:hover { background: #333; }
 .btn-outline-lg { padding: 13px 28px; border: 1.5px solid #ccc; background: #fff; color: #111; font-size: .85rem; }
 .btn-outline-lg:hover { border-color: #111; }
-.btn-outline-sm { padding: 8px 18px; border: 1.5px solid #bbb; background: #fff; color: #111; font-size: .75rem; }
+.btn-outline-sm { padding: 9px 18px; border: 1.5px solid #bbb; background: #fff; color: #111; font-size: .75rem; }
 .btn-outline-sm:hover { border-color: #111; }
 .btn-outline-sm.disabled { opacity: .4; cursor: default; pointer-events: none; }
 .btn-white { padding: 11px 26px; border: 0; background: #fff; color: #111; font-size: .8rem; }
@@ -749,7 +753,7 @@ button.btn-pill { border: 0; font-family: 'Poppins', sans-serif; cursor: pointer
 .admin-logout button:hover { text-decoration: underline; }
 
 main.admin-main { flex: 1; min-width: 0; max-width: none; margin: 0; padding: 32px 36px 56px; }
-.admin-title { margin-bottom: 20px; font-size: 1.9rem; font-weight: 700; }
+.admin-title { margin-bottom: 20px; font-size: clamp(1.5rem, 2.5vw, 2rem); font-weight: 700; line-height: 1.2; }
 .admin-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 .admin-title-row .admin-title { margin-bottom: 4px; }
 .muted-sm { font-size: .75rem; color: #666; }
@@ -828,7 +832,7 @@ main.admin-main { flex: 1; min-width: 0; max-width: none; margin: 0; padding: 32
 
 .inbox { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 0; padding: 0; overflow: hidden; }
 .inbox-list { padding: 22px 18px; border-right: 1px solid #eee; }
-.inbox-search { width: 100%; margin: 12px 0; padding: 9px 12px; border: 0; border-radius: 6px; background: #f3f2ee; font: .75rem 'Poppins', sans-serif; }
+.inbox-search { width: 100%; margin: 12px 0; padding: 9px 14px; border: 0; border-radius: 999px; background: #f3f2ee; font: .75rem 'Poppins', sans-serif; }
 .inbox-count { margin-bottom: 8px; font-size: .72rem; font-weight: 600; }
 .inbox-item { display: flex; flex-direction: column; gap: 3px; padding: 14px 12px; border-bottom: 1px solid #f0f0f0; border-radius: 6px; }
 .inbox-item[hidden] { display: none; }
@@ -853,7 +857,7 @@ main.admin-main { flex: 1; min-width: 0; max-width: none; margin: 0; padding: 32
 .related small { font-size: .58rem; font-weight: 600; color: #777; }
 .related span { color: #666; }
 .reply-form { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; padding: 16px 24px 22px; border-top: 1px solid #eee; }
-.reply-form textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font: .8rem 'Poppins', sans-serif; resize: vertical; }
+.reply-form textarea { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 8px; font: .8rem 'Poppins', sans-serif; resize: vertical; }
 
 @media (max-width: 900px) {
     .admin-shell { flex-direction: column; }
@@ -903,3 +907,59 @@ main.admin-main { flex: 1; min-width: 0; max-width: none; margin: 0; padding: 32
 .text-block p { line-height: 1.6; }
 .text-block ul { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 8px; line-height: 1.6; }
 .text-block li strong { color: #111; }
+
+/* ---------- Reports ---------- */
+.btn-report { display: inline-block; margin-left: 10px; padding: 0; border: 0; background: none; font: inherit; font-size: .8rem; font-weight: 600; color: #8a1c1c; text-decoration: underline; cursor: pointer; }
+.btn-report:hover { color: #c00; }
+.btn-report.reported { color: #777; text-decoration: none; cursor: default; }
+.comment-actions { align-items: center; }
+.profile-buttons .btn-report { margin-left: 6px; }
+.modal-note strong { color: #111; }
+
+/* Admin Reports page */
+.report-tabs { flex-wrap: wrap; }
+.admin-search select { padding: 9px 14px; border: 1px solid var(--line); border-radius: 999px; font: inherit; font-size: .8rem; background: #fff; }
+.report-card { margin-top: 14px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.report-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.report-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.report-time { font-size: .72rem; color: #777; white-space: nowrap; }
+.pill-type { background: #111; color: #fff; }
+.pill-reason { background: #f3e3e3; color: #7a1d1d; }
+.pill-r-open { background: #ffe1e1; color: #a11818; }
+.pill-r-reviewing { background: #fff0cc; color: #7a5600; }
+.pill-r-resolved { background: #e1f3e4; color: #17692a; }
+.pill-r-dismissed { background: #ececec; color: #444; }
+.pill-others { background: #e8e8f6; color: #2f2f7a; }
+.pill-removed { margin-left: 8px; background: #ececec; color: #666; vertical-align: middle; }
+.report-target { margin: 12px 0 2px; font-size: 1.05rem; line-height: 1.35; overflow-wrap: anywhere; }
+.report-meta { font-size: .78rem; color: #555; }
+.report-details { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid #d9b3b3; background: #faf5f5; font-size: .82rem; color: #333; overflow-wrap: anywhere; }
+.report-details.none { border: 0; background: none; padding: 0; color: #888; font-style: italic; }
+.report-handled { margin-top: 10px; font-size: .74rem; color: #555; }
+.report-status-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid #eee; }
+.report-status-form label { display: flex; align-items: center; gap: 8px; font-size: .75rem; font-weight: 600; }
+.report-status-form select, .report-status-form input[type=text] { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: .8rem; background: #fff; }
+.report-status-form input[type=text] { flex: 1 1 220px; min-width: 0; }
+.report-actions { margin-top: 12px; font-size: .8rem; }
+.report-actions summary { cursor: pointer; font-weight: 600; }
+.report-action-row { display: flex; flex-wrap: wrap; gap: 18px; margin: 10px 0; }
+.report-warn { display: grid; gap: 8px; max-width: 560px; }
+.report-warn label { font-size: .75rem; font-weight: 600; }
+.report-warn textarea { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: .8rem; resize: vertical; }
+.report-warn button { justify-self: start; }
+@media (max-width: 700px) { .report-head { flex-direction: column; } }
+.btn-report-sm { margin: 0 0 0 12px; font-size: .7rem; }
+.sv-info .btn-report { display: block; margin: 12px 0 0; }
+
+/* Privacy & Policy */
+.policy-updated { margin-bottom: 8px; font-size: .75rem; color: #777; }
+.policy-table { width: 100%; border-collapse: collapse; font-size: .8rem; background: #fff; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.policy-table th, .policy-table td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid #eee; line-height: 1.5; }
+.policy-table th { background: #f7f6f2; font-size: .72rem; font-weight: 600; color: #444; }
+.policy-table tr:last-child td { border-bottom: 0; }
+.policy-table td:first-child { width: 36%; font-weight: 600; color: #111; }
+.text-block ul + p { margin-top: 12px; }
+
+/* ---------- Keyboard focus: one consistent ring ---------- */
+:where(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+.site-footer :where(a):focus-visible, .admin-side :where(a, button):focus-visible { outline-color: #888; }

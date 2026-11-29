@@ -20,6 +20,7 @@ if (!$person) {
 $pageTitle  = $person ? $person['name'] . ' - Profile' : 'User not found';
 $activePage = '';
 require __DIR__ . '/../includes/header.php';
+echo flash_html();
 ?>
 
 <div class="page-title">
@@ -52,7 +53,7 @@ require __DIR__ . '/../includes/header.php';
             <p class="meta">
                 @<?= e($person['username']) ?> &middot; <?= e($person['title']) ?><br>
                 Joined <?= e($person['joined']) ?><br>
-                <span data-followers><?= (int) $person['followers'] ?></span> followers
+                Followers: <span data-followers><?= (int) $person['followers'] ?></span>
             </p>
             <?php if ($private): ?>
                 <p class="profile-private">This profile is private. Their artworks and events are still public.</p>
@@ -65,7 +66,8 @@ require __DIR__ . '/../includes/header.php';
                 <?php if ($person['artist_id'] !== null): ?>
                     <button class="btn<?= $following ? ' following' : '' ?>" type="button" data-follow-artist="<?= (int) $person['artist_id'] ?>" aria-pressed="<?= $following ? 'true' : 'false' ?>"><?= $following ? 'Following' : 'Follow' ?></button>
                 <?php endif; ?>
-                <a class="btn-outline-sm" href="<?= $me ? 'messages.php?with=' . (int) $person['id'] : 'login.php' ?>">Message</a>
+                <a class="btn btn-line" href="<?= $me ? 'messages.php?with=' . (int) $person['id'] : 'login.php' ?>">Message</a>
+                <?= report_button('user', (int) $person['id'], 'the account ' . $person['display_name'], (int) $person['id'], 'btn-report') ?>
             </div>
         </div>
     </section>

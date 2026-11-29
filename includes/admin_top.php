@@ -1,7 +1,7 @@
 <?php
 /*
  * Top of every Admin Space page: top bar + left menu. Closed by includes/admin_bottom.php.
- * Before including, set:  $pageTitle  and  $adminActive ('overview' | 'users' | 'review' | 'messages')
+ * Before including, set:  $pageTitle  and  $adminActive ('overview' | 'users' | 'review' | 'messages' | 'reports')
  */
 require_once __DIR__ . '/init.php';
 
@@ -15,12 +15,14 @@ if (!is_admin()) {
 $adminLayout = true;
 $adminUser   = current_user();
 $unreadCount = chat_unread_count($adminUser['id']);
+$reportsWaiting = reports_waiting_count();
 $logoFile    = dirname(__DIR__) . '/' . $logoImage;
 
 $adminNav = [
     'overview' => ['Overview',           'admin.php'],
     'users'    => ['Users',              'admin-users.php'],
     'review'   => ['Review Submissions', 'admin-review.php'],
+    'reports'  => ['Reports',            'admin-reports.php'],
     'messages' => ['Messages',           'admin-messages.php'],
 ];
 
@@ -158,6 +160,7 @@ const ADMIN_ARTWORK_SQL =
                 <a class="admin-nav<?= $adminActive === $key ? ' active' : '' ?>" href="<?= e($href) ?>"<?= $adminActive === $key ? ' aria-current="page"' : '' ?>>
                     <span><?= e($label) ?></span>
                     <?php if ($key === 'messages' && $unreadCount > 0): ?><b class="admin-badge"><?= $unreadCount ?></b><?php endif; ?>
+                    <?php if ($key === 'reports' && $reportsWaiting > 0): ?><b class="admin-badge"><?= $reportsWaiting ?></b><?php endif; ?>
                 </a>
             <?php endforeach; ?>
         </nav>

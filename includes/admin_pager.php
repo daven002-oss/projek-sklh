@@ -3,8 +3,9 @@
 $pagerBase = $pagerBase ?? basename($_SERVER['SCRIPT_NAME']);
 $from = $total ? ($page - 1) * $per + 1 : 0;
 $to   = min($total, $page * $per);
-$link = function (int $n) use ($pagerBase, $q): string {
-    return e($pagerBase . '?' . http_build_query(['q' => $q, 'page' => $n]));
+$pagerExtra = $pagerExtra ?? [];     // other filters to keep in the links (e.g. status, type)
+$link = function (int $n) use ($pagerBase, $q, $pagerExtra): string {
+    return e($pagerBase . '?' . http_build_query(['q' => $q, 'page' => $n] + $pagerExtra));
 };
 ?>
 <div class="pager">

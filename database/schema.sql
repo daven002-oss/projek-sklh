@@ -23,6 +23,7 @@ CREATE DATABASE IF NOT EXISTS vela_artspace CHARACTER SET utf8mb4 COLLATE utf8mb
 USE vela_artspace;
 
 -- Remove old copies first so the file can be imported again (this erases the data!).
+DROP TABLE IF EXISTS reports;
 DROP TABLE IF EXISTS chat_hidden;
 DROP TABLE IF EXISTS chat_messages;
 DROP TABLE IF EXISTS conversations;
@@ -233,6 +234,38 @@ CREATE TABLE comments (
     CONSTRAINT fk_comments_artwork  FOREIGN KEY (artwork_id)  REFERENCES artworks (id)  ON DELETE CASCADE,
     CONSTRAINT fk_comments_showcase FOREIGN KEY (showcase_id) REFERENCES showcases (id) ON DELETE CASCADE,
     CONSTRAINT chk_comments_one_target CHECK ((artwork_id IS NOT NULL AND showcase_id IS NULL) OR (artwork_id IS NULL AND showcase_id IS NOT NULL))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- Reports: a user flags an artwork, showcase, comment or account for the admins.
+--  * UNIQUE (reporter_id, target_type, target_id): one person can report the same thing only once.
+--  * target_label is a snapshot (title / comment excerpt / display name), so the report is still
+--    readable after the admin removes the content. target_user_id = the account responsible for it.
+--  * The reporter / handler / target account are SET NULL when that account is deleted.
+-- ------------------------------------------------------------
+CREATE TABLE reports (
+    id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    reporter_id    INT UNSIGNED NULL,
+    target_type    ENUM('artwork','showcase','comment','user') NOT NULL,
+    target_id      INT UNSIGNED NOT NULL,
+    target_user_id INT UNSIGNED NULL,
+    target_label   VARCHAR(160) NOT NULL,
+    reason         ENUM('spam','inappropriate','harassment','copyright','impersonation','other') NOT NULL,
+    details        VARCHAR(500) NOT NULL DEFAULT '',
+    status         ENUM('open','reviewing','resolved','dismissed') NOT NULL DEFAULT 'open',
+    admin_note     VARCHAR(500) NOT NULL DEFAULT '',
+    action_taken   VARCHAR(80)  NOT NULL DEFAULT '',
+    handled_by     INT UNSIGNED NULL,
+    handled_at     DATETIME     NULL,
+    created_at     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_reports_once (reporter_id, target_type, target_id),
+    KEY idx_reports_status (status, created_at),
+    KEY idx_reports_target (target_type, target_id),
+    KEY idx_reports_reporter (reporter_id, created_at),
+    CONSTRAINT fk_reports_reporter FOREIGN KEY (reporter_id)    REFERENCES users (id) ON DELETE SET NULL,
+    CONSTRAINT fk_reports_target   FOREIGN KEY (target_user_id) REFERENCES users (id) ON DELETE SET NULL,
+    CONSTRAINT fk_reports_handler  FOREIGN KEY (handled_by)     REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------------------
