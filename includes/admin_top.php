@@ -14,7 +14,7 @@ if (!is_admin()) {
 
 $adminLayout = true;
 $adminUser   = current_user();
-$unreadCount = (int) db()->query('SELECT COUNT(*) FROM messages WHERE is_read = 0 AND is_ignored = 0')->fetchColumn();
+$unreadCount = chat_unread_count($adminUser['id']);
 $logoFile    = dirname(__DIR__) . '/' . $logoImage;
 
 $adminNav = [
@@ -67,6 +67,53 @@ function admin_artwork_table(array $rows, string $return): void
         </table>
     </div>
 <?php }
+
+/* The event table used on Overview and All events (same idea as the artwork table). */
+function admin_event_table(array $rows, string $return): void
+{ ?>
+    <div class="table-wrap">
+        <table class="admin-table">
+            <thead><tr><th>Event</th><th>Publisher</th><th>Status</th><th>Added</th><th class="col-action">Action</th></tr></thead>
+            <tbody>
+            <?php foreach ($rows as $r): ?>
+                <tr>
+                    <td>
+                        <div class="cell-art">
+                            <span class="thumb"><?= render_image((string) $r['image'], $r['title']) ?></span>
+                            <?php if ($r['status'] === 'published'): ?>
+                                <a href="event-schedule.php?id=<?= (int) $r['id'] ?>"><strong><?= e($r['title']) ?></strong></a>
+                            <?php else: ?>
+                                <strong><?= e($r['title']) ?></strong>
+                            <?php endif; ?>
+                        </div>
+                    </td>
+                    <td><?= e((string) $r['publisher_name']) ?></td>
+                    <td><span class="pill pill-<?= e($r['status']) ?>"><?= e(status_label($r['status'])) ?></span></td>
+                    <td><?= e(date('d M Y', strtotime($r['created_at']))) ?></td>
+                    <td class="col-action">
+                        <form method="post" action="admin-action.php" data-confirm="Delete &ldquo;<?= e($r['title']) ?>&rdquo;? It will also disappear from everyone's scheduled events. This can't be undone.">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="action" value="delete_event">
+                            <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
+                            <input type="hidden" name="return" value="<?= e($return) ?>">
+                            <button class="link-delete" type="submit">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            <?php if (!$rows): ?>
+                <tr><td colspan="5" class="table-empty">No events found.</td></tr>
+            <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
+<?php }
+
+const ADMIN_EVENT_SQL =
+    "SELECT e.id, e.title, e.status, e.created_at, u.display_name AS publisher_name, pic.path AS image
+       FROM events e
+       LEFT JOIN users u ON u.id = e.submitted_by
+       LEFT JOIN pictures pic ON pic.owner_type = 'event' AND pic.owner_id = e.id";
 
 const ADMIN_ARTWORK_SQL =
     "SELECT w.id, w.title, w.status, w.created_at, a.name AS artist_name, pic.path AS image

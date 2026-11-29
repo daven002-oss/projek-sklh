@@ -92,11 +92,14 @@ foreach ($rows as $r) {
 }
 
 // ---------- Artspace events ----------
+// Only 'published' events are loaded here (events waiting for review are not public).
 $events = [];
 $rows = $pdo->query(
-    "SELECT e.*, pic.path AS image
+    "SELECT e.*, pic.path AS image, pu.display_name AS publisher_name
        FROM events e
        LEFT JOIN pictures pic ON pic.owner_type = 'event' AND pic.owner_id = e.id
+       LEFT JOIN users pu ON pu.id = e.submitted_by
+      WHERE e.status = 'published'
       ORDER BY e.id"
 )->fetchAll();
 foreach ($rows as $r) {
@@ -109,5 +112,7 @@ foreach ($rows as $r) {
         'time'        => $r['time_text'],
         'venue'       => $r['venue'],
         'description' => (string) $r['description'],
+        'publisher_id' => $r['submitted_by'] === null ? null : (int) $r['submitted_by'],
+        'publisher'    => (string) $r['publisher_name'],
     ];
 }

@@ -213,3 +213,165 @@ function redirect(string $to): void
     exit;
 }
 
+
+
+// ---------- Users and their artist profiles ----------
+// Every account has its own artist profile (users.artist_id). These two helpers connect the two.
+function artist_user_id(int $artistId): ?int
+{
+    static $map = null;
+    if ($map === null) {
+        $map = [];
+        foreach (db()->query('SELECT artist_id, id FROM users WHERE artist_id IS NOT NULL')->fetchAll(PDO::FETCH_NUM) as [$a, $u]) {
+            $map[(int) $a] = (int) $u;
+        }
+    }
+    return $map[$artistId] ?? null;
+}
+
+// Link to the public profile of whoever is behind an artist profile ('' if that artist has no account).
+function artist_profile_url(int $artistId): string
+{
+    $uid = artist_user_id($artistId);
+    return $uid === null ? '' : 'profile.php?id=' . $uid;
+}
+
+// "By : name" with a link to their profile when they have an account.
+function artist_link(int $artistId, string $name): string
+{
+    $url = artist_profile_url($artistId);
+    return $url === '' ? e($name) : '<a href="' . e($url) . '">' . e($name) . '</a>';
+}
+
+// Makes a new artist profile for a person (used when an account is created). Returns the artist id.
+function create_artist_for(PDO $pdo, string $name): int
+{
+    $pdo->prepare('INSERT INTO artists (name, joined_on, is_featured) VALUES (?, CURDATE(), 0)')->execute([$name]);
+    return (int) $pdo->lastInsertId();
+}
+
+// Is this name already used by an artist (other than $exceptArtistId)? Artist names are UNIQUE.
+function artist_name_taken(string $name, ?int $exceptArtistId = null): bool
+{
+    $stmt = db()->prepare('SELECT COUNT(*) FROM artists WHERE name = ? AND id <> ?');
+    $stmt->execute([$name, $exceptArtistId ?? 0]);
+    return (bool) $stmt->fetchColumn();
+}
+
+/*
+ * Users for lists (Users page, search, Following). Each row:
+ * id, username, name, title, joined, followers, is_admin, visibility, photo (their own picture, or their artist photo).
+ * $where is extra SQL (using the alias u) and $args its values.
+ */
+function load_users(string $where = '', array $args = [], string $order = 'u.created_at, u.id'): array
+{
+    $stmt = db()->prepare(
+        "SELECT u.id, u.username, u.display_name, u.title, u.created_at, u.is_admin, u.profile_visibility, u.artist_id,
+                COALESCE(u.avatar_path, prof.path, thumb.path) AS photo,
+                (SELECT COUNT(*) FROM artist_follows f WHERE f.artist_id = u.artist_id) AS followers
+           FROM users u
+           LEFT JOIN pictures prof  ON prof.owner_type  = 'artist_profile' AND prof.owner_id  = u.artist_id
+           LEFT JOIN pictures thumb ON thumb.owner_type = 'artist_thumb'   AND thumb.owner_id = u.artist_id
+          $where
+          ORDER BY $order"
+    );
+    $stmt->execute($args);
+    $out = [];
+    foreach ($stmt->fetchAll() as $r) {
+        $out[] = [
+            'id'         => (int) $r['id'],
+            'username'   => $r['username'],
+            'name'       => $r['display_name'],
+            'title'      => $r['title'],
+            'joined'     => date('d/m/Y', strtotime($r['created_at'])),
+            'followers'  => (int) $r['followers'],
+            'is_admin'   => (bool) $r['is_admin'],
+            'visibility' => $r['profile_visibility'],
+            'artist_id'  => $r['artist_id'] === null ? null : (int) $r['artist_id'],
+            'avatar'     => (string) $r['photo'],
+        ];
+    }
+    return $out;
+}
+
+// One row of load_users() by user id, or null.
+function load_user(int $id): ?array
+{
+    return load_users('WHERE u.id = ?', [$id])[0] ?? null;
+}
+
+// The users behind a list of artist ids (the Following tab), in the same order as $artistIds.
+function users_for_artists(array $artistIds): array
+{
+    if (!$artistIds) {
+        return [];
+    }
+    $marks = implode(',', array_fill(0, count($artistIds), '?'));
+    $byArtist = [];
+    foreach (load_users("WHERE u.artist_id IN ($marks)", array_values($artistIds)) as $u) {
+        $byArtist[$u['artist_id']] = $u;
+    }
+    $out = [];
+    foreach ($artistIds as $aid) {
+        if (isset($byArtist[$aid])) {
+            $out[] = $byArtist[$aid];
+        }
+    }
+    return $out;
+}
+
+// Escapes % and _ so a search word is matched literally in LIKE.
+function like_term(string $q): string
+{
+    return '%' . addcslashes($q, '%_\\') . '%';
+}
+
+/*
+ * Deletes an event (its saved-schedule rows, picture row and uploaded file). False if it does not exist.
+ */
+function delete_event(int $id): bool
+{
+    $pdo = db();
+    $pic = $pdo->prepare("SELECT path FROM pictures WHERE owner_type = 'event' AND owner_id = ?");
+    $pic->execute([$id]);
+    $path = $pic->fetchColumn();
+    $del = $pdo->prepare('DELETE FROM events WHERE id = ?');
+    $del->execute([$id]);
+    if ($del->rowCount() === 0) {
+        return false;
+    }
+    delete_uploaded_file($path ?: null);
+    return true;
+}
+
+/*
+ * Deletes a user account together with what only they owned: the artworks and events they posted,
+ * their uploaded picture, their chats, likes, follows and comments. Their artist profile is removed
+ * too unless it still has gallery artworks / showcases (an artist with works can't be deleted).
+ */
+function delete_user_account(int $id): bool
+{
+    $pdo = db();
+    $stmt = $pdo->prepare('SELECT avatar_path, artist_id FROM users WHERE id = ?');
+    $stmt->execute([$id]);
+    $row = $stmt->fetch();
+    if (!$row) {
+        return false;
+    }
+    foreach ($pdo->query('SELECT id FROM artworks WHERE submitted_by = ' . $id)->fetchAll(PDO::FETCH_COLUMN) as $artworkId) {
+        delete_artwork((int) $artworkId);
+    }
+    foreach ($pdo->query('SELECT id FROM events WHERE submitted_by = ' . $id)->fetchAll(PDO::FETCH_COLUMN) as $eventId) {
+        delete_event((int) $eventId);
+    }
+    $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$id]);
+    delete_uploaded_file($row['avatar_path']);
+    if ($row['artist_id'] !== null) {
+        try {
+            $pdo->prepare('DELETE FROM artists WHERE id = ?')->execute([$row['artist_id']]);
+        } catch (PDOException $e) {
+            // the artist still has gallery artworks or showcases: keep the artist profile
+        }
+    }
+    return true;
+}

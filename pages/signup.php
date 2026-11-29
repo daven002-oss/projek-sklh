@@ -29,21 +29,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Password must be at least 8 characters.';
     } else {
         $pdo = db();
+        $nameUsed = artist_name_taken($username);          // each account also gets an artist profile with this name
         $taken = $pdo->prepare('SELECT username = ?, email = ? FROM users WHERE username = ? OR email = ? LIMIT 1');
         $taken->execute([$username, $email, $username, $email]);
         $dup = $taken->fetch(PDO::FETCH_NUM);
-        if ($dup && $dup[0]) {
+        if (($dup && $dup[0]) || $nameUsed) {
             $error = 'That username is already taken.';
         } elseif ($dup) {
             $error = 'An account with that email address already exists.';
         } else {
             try {
-                $pdo->prepare('INSERT INTO users (username, email, password_hash, display_name) VALUES (?, ?, ?, ?)')
-                    ->execute([$username, $email, password_hash($password, PASSWORD_DEFAULT), $username]);
-                login_user((int) $pdo->lastInsertId());
+                $pdo->beginTransaction();
+                $artistId = create_artist_for($pdo, $username);
+                $pdo->prepare('INSERT INTO users (username, email, password_hash, display_name, artist_id) VALUES (?, ?, ?, ?, ?)')
+                    ->execute([$username, $email, password_hash($password, PASSWORD_DEFAULT), $username, $artistId]);
+                $newId = (int) $pdo->lastInsertId();
+                $pdo->commit();
+                login_user($newId);
                 header('Location: home.php');
                 exit;
             } catch (PDOException $e) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
                 $error = 'Could not create the account. Please try again.';
             }
         }

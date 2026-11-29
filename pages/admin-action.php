@@ -2,7 +2,7 @@
 /*
  * Handles every button on the Admin Space pages (all are POST forms with a CSRF token).
  * Who may do what is decided HERE, not in the page:
- *   - any admin: delete artworks, review submissions, use the inbox, delete normal users
+ *   - any admin: delete artworks and events, review submissions, delete normal users
  *   - only SUPER_ADMIN_EMAIL (admin@vela.test): make users admin / normal, delete other admins
  */
 require_once __DIR__ . '/../includes/init.php';
@@ -43,6 +43,14 @@ switch ($action) {
         }
         break;
 
+    case 'delete_event':
+        if (delete_event($id)) {
+            flash_set('Event deleted.');
+        } else {
+            flash_set('That event no longer exists.', 'error');
+        }
+        break;
+
     case 'delete_user':
         $stmt = $pdo->prepare('SELECT id, email, is_admin, avatar_path FROM users WHERE id = ?');
         $stmt->execute([$id]);
@@ -56,8 +64,7 @@ switch ($action) {
         } elseif ($target['is_admin'] && !is_super_admin()) {
             flash_set('Only ' . SUPER_ADMIN_EMAIL . ' can delete another admin.', 'error');
         } else {
-            $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$id]);   // their likes, follows and comments go with them
-            delete_uploaded_file($target['avatar_path']);
+            delete_user_account($id);          // also removes their posts, chats, likes, follows and comments
             flash_set('User deleted.');
         }
         break;
@@ -80,47 +87,21 @@ switch ($action) {
         break;
 
     case 'review':
-        $decision = (string) ($_POST['decision'] ?? '');
+        $decision  = (string) ($_POST['decision'] ?? '');
         $newStatus = ['approve' => 'published', 'changes' => 'draft', 'unpublish' => 'draft'][$decision] ?? null;
+        $table     = ($_POST['kind'] ?? '') === 'events' ? 'events' : 'artworks';      // never user input in the SQL
+        $noun      = $table === 'events' ? 'Event' : 'Artwork';
         if ($newStatus === null) {
             flash_set('Unknown decision.', 'error');
             break;
         }
-        $upd = $pdo->prepare('UPDATE artworks SET status = ? WHERE id = ?');
-        $upd->execute([$newStatus, $id]);
-        $exists = $pdo->prepare('SELECT COUNT(*) FROM artworks WHERE id = ?');
+        $pdo->prepare("UPDATE $table SET status = ? WHERE id = ?")->execute([$newStatus, $id]);
+        $exists = $pdo->prepare("SELECT COUNT(*) FROM $table WHERE id = ?");
         $exists->execute([$id]);
         if (!$exists->fetchColumn()) {
-            flash_set('That artwork no longer exists.', 'error');
+            flash_set($noun . ' no longer exists.', 'error');
         } else {
-            flash_set($newStatus === 'published' ? 'Artwork approved and published.' : 'Artwork moved to drafts (changes requested).');
-        }
-        break;
-
-    case 'msg_read_all':
-        $pdo->exec('UPDATE messages SET is_read = 1');
-        flash_set('All messages marked as read.');
-        break;
-
-    case 'msg_ignore':
-        $pdo->prepare('UPDATE messages SET is_ignored = 1, is_read = 1 WHERE id = ?')->execute([$id]);
-        flash_set('Message ignored.');
-        $back = 'admin-messages.php';
-        break;
-
-    case 'msg_reply':
-        $body = trim((string) ($_POST['body'] ?? ''));
-        $exists = $pdo->prepare('SELECT COUNT(*) FROM messages WHERE id = ?');
-        $exists->execute([$id]);
-        if (!$exists->fetchColumn()) {
-            flash_set('That message no longer exists.', 'error');
-            $back = 'admin-messages.php';
-        } elseif ($body === '' || mb_strlen($body) > 2000) {
-            flash_set('Write a reply (up to 2000 characters).', 'error');
-        } else {
-            $pdo->prepare('INSERT INTO message_replies (message_id, admin_id, body) VALUES (?, ?, ?)')->execute([$id, $me['id'], $body]);
-            $pdo->prepare('UPDATE messages SET is_read = 1 WHERE id = ?')->execute([$id]);
-            flash_set('Reply sent.');
+            flash_set($newStatus === 'published' ? $noun . ' approved and published.' : $noun . ' moved to drafts (changes requested).');
         }
         break;
 

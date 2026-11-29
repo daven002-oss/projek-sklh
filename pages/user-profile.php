@@ -19,7 +19,7 @@ $user = current_user();
 $savedArtworks   = pick_by_ids($artworks, $user['saved']);
 $savedShowcases  = pick_by_ids($showcases, $user['saved_showcases']);
 $savedCount      = count($savedArtworks) + count($savedShowcases);
-$followedArtists = pick_by_ids($artists, $user['following']);
+$followedUsers   = users_for_artists($user['following']);    // the people behind the artists you follow
 $scheduledEvents = pick_by_ids($events, $user['scheduled']);
 
 // Artworks this person posted (any status), newest first.
@@ -33,7 +33,19 @@ $myStmt = db()->prepare(
 $myStmt->execute([$user['id']]);
 $myArtworks = $myStmt->fetchAll();
 
-$validTabs = ['saved', 'following', 'scheduled', 'artworks'];
+// Events this person posted (any status), newest first.
+$evStmt = db()->prepare(
+    "SELECT e.id, e.title, e.location, e.status, pic.path AS image
+       FROM events e
+       LEFT JOIN pictures pic ON pic.owner_type = 'event' AND pic.owner_id = e.id
+      WHERE e.submitted_by = ?
+      ORDER BY e.created_at DESC, e.id DESC"
+);
+$evStmt->execute([$user['id']]);
+$myEvents = $evStmt->fetchAll();
+$unreadChats = chat_unread_count($user['id']);
+
+$validTabs = ['saved', 'following', 'scheduled', 'artworks', 'events'];
 $activeTab = in_array($_GET['tab'] ?? '', $validTabs, true) ? $_GET['tab'] : 'saved';
 
 $pageTitle  = 'My profile';
@@ -62,7 +74,7 @@ require __DIR__ . '/../includes/header.php';
         <button class="btn-pill" type="button" data-open-dialog="edit-profile">Edit profile</button>
         <ul class="up-stats">
             <li><strong><?= $savedCount ?></strong><span>Saved artworks</span></li>
-            <li><strong><?= count($followedArtists) ?></strong><span>Following</span></li>
+            <li><strong><?= count($followedUsers) ?></strong><span>Following</span></li>
             <li><strong><?= count($scheduledEvents) ?></strong><span>Scheduled events</span></li>
         </ul>
     </div>
@@ -75,6 +87,7 @@ require __DIR__ . '/../includes/header.php';
             <button class="tab<?= $activeTab === 'following' ? ' active' : '' ?>" type="button" role="tab" aria-selected="<?= $activeTab === 'following' ? 'true' : 'false' ?>" data-tab="following">Following</button>
             <button class="tab<?= $activeTab === 'scheduled' ? ' active' : '' ?>" type="button" role="tab" aria-selected="<?= $activeTab === 'scheduled' ? 'true' : 'false' ?>" data-tab="scheduled">Scheduled events <small><?= count($scheduledEvents) ?></small></button>
             <button class="tab<?= $activeTab === 'artworks' ? ' active' : '' ?>" type="button" role="tab" aria-selected="<?= $activeTab === 'artworks' ? 'true' : 'false' ?>" data-tab="artworks">My artworks <small><?= count($myArtworks) ?></small></button>
+            <button class="tab<?= $activeTab === 'events' ? ' active' : '' ?>" type="button" role="tab" aria-selected="<?= $activeTab === 'events' ? 'true' : 'false' ?>" data-tab="events">My events <small><?= count($myEvents) ?></small></button>
         </div>
 
         <div class="tab-panel" data-panel="saved"<?= $activeTab === 'saved' ? '' : ' hidden' ?>>
@@ -97,12 +110,20 @@ require __DIR__ . '/../includes/header.php';
         </div>
 
         <div class="tab-panel" data-panel="following"<?= $activeTab === 'following' ? '' : ' hidden' ?>>
-            <div class="panel-head"><p>Artists you follow.</p></div>
-            <ul class="result-list">
-                <?php foreach ($followedArtists as $artist): ?>
-                    <li><a href="artist-profile.php?id=<?= (int) $artist['id'] ?>"><?= e($artist['name']) ?></a></li>
-                <?php endforeach; ?>
-            </ul>
+            <div class="panel-head"><p>People you follow.</p></div>
+            <?php if ($followedUsers): ?>
+                <ul class="follow-list">
+                    <?php foreach ($followedUsers as $f): ?>
+                        <li>
+                            <span class="avatar-sm"><?= avatar_html(['name' => $f['name'], 'avatar' => $f['avatar']]) ?></span>
+                            <div><a href="profile.php?id=<?= (int) $f['id'] ?>"><strong><?= e($f['name']) ?></strong></a><small>@<?= e($f['username']) ?></small></div>
+                            <a class="btn-outline-sm" href="messages.php?with=<?= (int) $f['id'] ?>">Message</a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php else: ?>
+                <p class="empty-state">You aren't following anyone yet. <a href="users.php"><u>Find people on the Users page</u></a>.</p>
+            <?php endif; ?>
         </div>
 
         <div class="tab-panel" data-panel="scheduled"<?= $activeTab === 'scheduled' ? '' : ' hidden' ?>>
@@ -159,6 +180,42 @@ require __DIR__ . '/../includes/header.php';
                 <p class="empty-state">You haven't posted any artworks yet.</p>
             <?php endif; ?>
         </div>
+
+        <div class="tab-panel" data-panel="events"<?= $activeTab === 'events' ? '' : ' hidden' ?>>
+            <div class="panel-head">
+                <p>Artspace events you posted. New ones are checked by an admin before they appear on the Events page.</p>
+                <button class="btn" type="button" data-open-dialog="post-event">+ Post event</button>
+            </div>
+            <?php if ($myEvents): ?>
+                <div class="grid-3 up-grid">
+                    <?php foreach ($myEvents as $mine): ?>
+                        <article class="my-art">
+                            <div class="media r-169"><?= render_image((string) $mine['image'], $mine['title']) ?></div>
+                            <div class="art-meta">
+                                <strong><?= e($mine['title']) ?></strong>
+                                <span class="pill pill-<?= e($mine['status']) ?>"><?= e(status_label($mine['status'])) ?></span>
+                            </div>
+                            <div class="my-art-actions">
+                                <?php if ($mine['status'] === 'published'): ?>
+                                    <a class="link-small" href="event-schedule.php?id=<?= (int) $mine['id'] ?>">View</a>
+                                <?php elseif ($mine['status'] === 'draft'): ?>
+                                    <form method="post" action="profile-action.php">
+                                        <?= csrf_field() ?><input type="hidden" name="action" value="resubmit_event"><input type="hidden" name="id" value="<?= (int) $mine['id'] ?>">
+                                        <button class="link-small" type="submit" title="An admin asked for changes. Send it for review again.">Resubmit</button>
+                                    </form>
+                                <?php endif; ?>
+                                <form method="post" action="profile-action.php" data-confirm="Delete &ldquo;<?= e($mine['title']) ?>&rdquo;? This can't be undone.">
+                                    <?= csrf_field() ?><input type="hidden" name="action" value="delete_my_event"><input type="hidden" name="id" value="<?= (int) $mine['id'] ?>">
+                                    <button class="link-delete" type="submit">Delete</button>
+                                </form>
+                            </div>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
+            <?php else: ?>
+                <p class="empty-state">You haven't posted any events yet.</p>
+            <?php endif; ?>
+        </div>
     </div>
 
     <aside class="up-side">
@@ -176,6 +233,7 @@ require __DIR__ . '/../includes/header.php';
         </dl>
 
         <h3 class="settings-title">Account settings</h3>
+        <a class="btn-messages" href="messages.php">Messages<?php if ($unreadChats): ?> <b class="admin-badge"><?= $unreadChats ?></b><?php endif; ?></a>
         <div class="up-actions<?= is_admin() ? '' : ' solo' ?>">
             <form method="post" action="logout.php">
                 <?= csrf_field() ?>
@@ -203,6 +261,10 @@ require __DIR__ . '/../includes/header.php';
                 <small>JPG, PNG, WEBP or GIF, up to 5 MB.</small>
             </div>
         </div>
+
+        <label for="display_name">Display name</label>
+        <input type="text" id="display_name" name="display_name" value="<?= e($user['name']) ?>" maxlength="80" required>
+        <small>This is the name shown on your profile and on your artworks.</small>
 
         <label for="username">Username</label>
         <input type="text" id="username" name="username" value="<?= e($user['username']) ?>" minlength="3" maxlength="30" pattern="[A-Za-z0-9_]{3,30}" required>
@@ -242,6 +304,40 @@ require __DIR__ . '/../includes/header.php';
         <div class="modal-actions">
             <button type="button" class="btn-ghost" data-close-dialog>Cancel</button>
             <button type="submit" class="btn-black-sm">Post artwork</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Post event pop-up -->
+<dialog id="post-event" class="modal" aria-labelledby="post-event-title">
+    <form method="post" action="profile-action.php" enctype="multipart/form-data">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="post_event">
+        <h2 id="post-event-title">Post an event</h2>
+        <p class="modal-note"><?= is_admin() ? 'As an admin, your event is published straight away.' : 'An admin checks every new event before it appears on the Artspace Events page.' ?> People can chat with you about it.</p>
+
+        <label for="ev-picture">Picture</label>
+        <input type="file" id="ev-picture" name="picture" accept="image/jpeg,image/png,image/webp,image/gif" required>
+        <small>JPG, PNG, WEBP or GIF, up to 5 MB. A picture can only be used once on Artspace.</small>
+
+        <label for="ev-title">Title</label>
+        <input type="text" id="ev-title" name="title" maxlength="120" required>
+
+        <div class="modal-row">
+            <div><label for="ev-location">Location</label><input type="text" id="ev-location" name="location" maxlength="80" placeholder="e.g. Jakarta" required></div>
+            <div><label for="ev-date">Date</label><input type="text" id="ev-date" name="date_text" maxlength="80" placeholder="e.g. 12 December 2026" required></div>
+            <div><label for="ev-time">Time</label><input type="text" id="ev-time" name="time_text" maxlength="80" placeholder="e.g. 16:00 - 18:00"></div>
+        </div>
+
+        <label for="ev-venue">Venue</label>
+        <input type="text" id="ev-venue" name="venue" maxlength="120" placeholder="e.g. Galeri Nasional">
+
+        <label for="ev-desc">Description</label>
+        <textarea id="ev-desc" name="description" rows="4" maxlength="2000"></textarea>
+
+        <div class="modal-actions">
+            <button type="button" class="btn-ghost" data-close-dialog>Cancel</button>
+            <button type="submit" class="btn-black-sm">Post event</button>
         </div>
     </form>
 </dialog>

@@ -1,6 +1,7 @@
 <?php
 /*
- * Handles the forms on "My profile": Edit profile (username + picture) and posting / deleting your own artworks.
+ * Handles the forms on "My profile": Edit profile (picture, username, display name) and posting / deleting
+ * your own artworks and events.
  * Every request is a POST with a CSRF token from a logged-in user.
  */
 require_once __DIR__ . '/../includes/init.php';
@@ -23,19 +24,29 @@ if (!csrf_valid($_POST['csrf'] ?? null)) {
 
 $action = (string) ($_POST['action'] ?? '');
 
-/* ---------- Edit profile: username + profile picture ---------- */
+/* ---------- Edit profile: profile picture, username and display name ---------- */
 if ($action === 'update_profile') {
-    $username = trim((string) ($_POST['username'] ?? ''));
+    $username    = trim((string) ($_POST['username'] ?? ''));
+    $displayName = trim((string) ($_POST['display_name'] ?? ''));
     $newAvatar = null;
 
     if (!preg_match('/^[A-Za-z0-9_]{3,30}$/', $username)) {
         flash_set('Username must be 3-30 characters: letters, numbers or underscore.', 'error');
         redirect($back);
     }
+    if ($displayName === '' || mb_strlen($displayName) > 80) {
+        flash_set('Display name must be 1-80 characters.', 'error');
+        redirect($back);
+    }
     $taken = $pdo->prepare('SELECT COUNT(*) FROM users WHERE username = ? AND id <> ?');
     $taken->execute([$username, $me['id']]);
     if ($taken->fetchColumn()) {
         flash_set('That username is already taken.', 'error');
+        redirect($back);
+    }
+    // The display name is also your artist name ("By : ..." on your artworks), and artist names are unique.
+    if (artist_name_taken($displayName, $me['artist_id'])) {
+        flash_set('That display name is already used by someone else.', 'error');
         redirect($back);
     }
 
@@ -48,16 +59,16 @@ if ($action === 'update_profile') {
         $newAvatar = $saved['path'];
     }
 
-    // The name shown on the profile follows the username if it was the same before.
-    $displayName = $me['name'] === $me['username'] ? $username : $me['name'];
-
     try {
         $pdo->beginTransaction();
-        $pdo->prepare('UPDATE users SET username = ?, display_name = ?, avatar_path = COALESCE(?, avatar_path) WHERE id = ?')
-            ->execute([$username, $displayName, $newAvatar, $me['id']]);
-        if ($me['artist_id'] !== null && $displayName !== $me['name']) {      // keep their artist name in step
-            $pdo->prepare('UPDATE artists SET name = ? WHERE id = ? AND name = ?')->execute([$displayName, $me['artist_id'], $me['name']]);
+        $artistId = $me['artist_id'];
+        if ($artistId === null) {                                              // (accounts always have one; just in case)
+            $artistId = create_artist_for($pdo, $displayName);
+        } else {
+            $pdo->prepare('UPDATE artists SET name = ? WHERE id = ?')->execute([$displayName, $artistId]);
         }
+        $pdo->prepare('UPDATE users SET username = ?, display_name = ?, artist_id = ?, avatar_path = COALESCE(?, avatar_path) WHERE id = ?')
+            ->execute([$username, $displayName, $artistId, $newAvatar, $me['id']]);
         $pdo->commit();
     } catch (PDOException $e) {
         $pdo->rollBack();
@@ -162,6 +173,87 @@ if ($action === 'delete_my_artwork' || $action === 'resubmit_artwork') {
         flash_set('Artwork deleted.');
     } elseif ($status === 'draft') {
         $pdo->prepare("UPDATE artworks SET status = 'in_review' WHERE id = ?")->execute([$id]);
+        flash_set('Sent for review again.');
+    }
+    redirect($back);
+}
+
+/* ---------- Post your own event ---------- */
+if ($action === 'post_event') {
+    $back  = 'user-profile.php?tab=events';
+    $title = trim((string) ($_POST['title'] ?? ''));
+    $f = [
+        'location'    => ['Location',    trim((string) ($_POST['location'] ?? '')),    80,   true],
+        'date_text'   => ['Date',        trim((string) ($_POST['date_text'] ?? '')),   80,   true],
+        'time_text'   => ['Time',        trim((string) ($_POST['time_text'] ?? '')),   80,   false],
+        'venue'       => ['Venue',       trim((string) ($_POST['venue'] ?? '')),       120,  false],
+        'description' => ['Description', trim((string) ($_POST['description'] ?? '')), 2000, false],
+    ];
+    if ($title === '' || mb_strlen($title) > 120) {
+        flash_set('Please give your event a title (up to 120 characters).', 'error');
+        redirect($back);
+    }
+    foreach ($f as [$label, $value, $max, $required]) {
+        if (($required && $value === '') || mb_strlen($value) > $max) {
+            flash_set($required && $value === '' ? 'Please fill in the ' . strtolower($label) . '.' : 'The ' . strtolower($label) . ' is too long (max ' . $max . ' characters).', 'error');
+            redirect($back);
+        }
+    }
+
+    $saved = save_uploaded_image($_FILES['picture'] ?? [], 'events');
+    if (is_string($saved)) {
+        flash_set($saved, 'error');
+        redirect($back);
+    }
+    $dup = $pdo->prepare('SELECT COUNT(*) FROM pictures WHERE file_hash = ?');
+    $dup->execute([$saved['hash']]);
+    if ($dup->fetchColumn()) {
+        delete_uploaded_file($saved['path']);
+        flash_set('That picture is already on Artspace. Every picture can only be used once.', 'error');
+        redirect($back);
+    }
+
+    try {
+        $pdo->beginTransaction();
+        $status = $me['is_admin'] ? 'published' : 'in_review';           // admins publish straight away
+        $pdo->prepare(
+            'INSERT INTO events (location, title, date_text, time_text, venue, description, status, submitted_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            $f['location'][1], $title, $f['date_text'][1],
+            $f['time_text'][1] !== '' ? $f['time_text'][1] : 'Time to be announced',
+            $f['venue'][1] !== '' ? $f['venue'][1] : 'Venue to be announced',
+            $f['description'][1], $status, $me['id'],
+        ]);
+        $eventId = (int) $pdo->lastInsertId();
+        $pdo->prepare("INSERT INTO pictures (path, owner_type, owner_id, file_hash) VALUES (?, 'event', ?, ?)")
+            ->execute([$saved['path'], $eventId, $saved['hash']]);
+        $pdo->commit();
+    } catch (PDOException $e) {
+        $pdo->rollBack();
+        delete_uploaded_file($saved['path']);
+        $duplicate = $e->getCode() === '23000' && strpos($e->getMessage(), 'uq_pictures_hash') !== false;
+        flash_set($duplicate ? 'That picture is already on Artspace. Every picture can only be used once.' : 'Could not post the event. Please try again.', 'error');
+        redirect($back);
+    }
+    flash_set($status === 'published' ? 'Your event is published on the Artspace Events page.' : 'Event posted! An admin will review it before it appears on the website.');
+    redirect($back);
+}
+
+/* ---------- Delete / resubmit one of YOUR events ---------- */
+if ($action === 'delete_my_event' || $action === 'resubmit_event') {
+    $back = 'user-profile.php?tab=events';
+    $id   = (int) ($_POST['id'] ?? 0);
+    $own  = $pdo->prepare('SELECT status FROM events WHERE id = ? AND submitted_by = ?');
+    $own->execute([$id, $me['id']]);
+    $status = $own->fetchColumn();
+    if ($status === false) {
+        flash_set("That event isn't yours (or no longer exists).", 'error');
+    } elseif ($action === 'delete_my_event') {
+        delete_event($id);
+        flash_set('Event deleted.');
+    } elseif ($status === 'draft') {
+        $pdo->prepare("UPDATE events SET status = 'in_review' WHERE id = ?")->execute([$id]);
         flash_set('Sent for review again.');
     }
     redirect($back);

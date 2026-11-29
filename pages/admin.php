@@ -13,13 +13,14 @@ $count = function (string $sql) use ($pdo): int { return (int) $pdo->query($sql)
 $totalArtworks = $count('SELECT COUNT(*) FROM artworks');
 $published     = $count("SELECT COUNT(*) FROM artworks WHERE status = 'published'");
 $drafts        = $count("SELECT COUNT(*) FROM artworks WHERE status = 'draft'");
-$awaiting      = $count("SELECT COUNT(*) FROM artworks WHERE status = 'in_review'");
+$awaiting      = $count("SELECT COUNT(*) FROM artworks WHERE status = 'in_review'") + $count("SELECT COUNT(*) FROM events WHERE status = 'in_review'");
 $totalUsers    = $count('SELECT COUNT(*) FROM users');
 $newUsers      = $count("SELECT COUNT(*) FROM users WHERE created_at >= DATE_FORMAT(NOW(), '%Y-%m-01')");
 $totalEvents   = $count('SELECT COUNT(*) FROM events');
 $scheduled     = $count('SELECT COUNT(*) FROM event_schedules');
 
-$recent = $pdo->query(ADMIN_ARTWORK_SQL . ' ORDER BY w.created_at DESC, w.id DESC LIMIT 5')->fetchAll();
+$recent       = $pdo->query(ADMIN_ARTWORK_SQL . ' ORDER BY w.created_at DESC, w.id DESC LIMIT 5')->fetchAll();
+$recentEvents = $pdo->query(ADMIN_EVENT_SQL . ' ORDER BY e.created_at DESC, e.id DESC LIMIT 5')->fetchAll();
 
 // Gallery activity: the newest artwork, sign up and message
 $activity = [];
@@ -29,8 +30,15 @@ if ($row = $pdo->query('SELECT w.title, w.created_at, a.name FROM artworks w JOI
 if ($row = $pdo->query('SELECT username, created_at FROM users ORDER BY created_at DESC, id DESC LIMIT 1')->fetch()) {
     $activity[] = ['New member', e($row['username']) . ' joined Artspace.', $row['created_at']];
 }
-if ($row = $pdo->query('SELECT sender_name, subject, created_at FROM messages WHERE is_ignored = 0 ORDER BY created_at DESC LIMIT 1')->fetch()) {
-    $activity[] = ['New message', e($row['sender_name']) . ': ' . e($row['subject']), $row['created_at']];
+$lastMsg = $pdo->prepare(
+    'SELECT u.display_name, m.body, m.created_at
+       FROM chat_messages m JOIN conversations c ON c.id = m.conversation_id JOIN users u ON u.id = m.sender_id
+      WHERE (c.user_one = :a OR c.user_two = :a) AND m.sender_id <> :a
+      ORDER BY m.created_at DESC, m.id DESC LIMIT 1'
+);
+$lastMsg->execute(['a' => $adminUser['id']]);
+if ($row = $lastMsg->fetch()) {
+    $activity[] = ['New message', e($row['display_name']) . ': ' . e(mb_strimwidth($row['body'], 0, 40, '...')), $row['created_at']];
 }
 ?>
 
@@ -55,6 +63,18 @@ if ($row = $pdo->query('SELECT sender_name, subject, created_at FROM messages WH
     <p class="table-foot">Showing <?= count($recent) ?> of <?= $totalArtworks ?> artworks</p>
 </section>
 
+<section class="admin-card">
+    <div class="admin-card-head">
+        <div>
+            <h2>Recent events</h2>
+            <p>The newest Artspace events, including ones waiting for review.</p>
+        </div>
+        <a class="btn-outline-sm" href="admin-events.php">All events &rarr;</a>
+    </div>
+    <?php admin_event_table($recentEvents, 'admin.php'); ?>
+    <p class="table-foot">Showing <?= count($recentEvents) ?> of <?= $totalEvents ?> events</p>
+</section>
+
 <div class="admin-two">
     <section class="admin-card">
         <h2>Gallery activity</h2>
@@ -67,7 +87,7 @@ if ($row = $pdo->query('SELECT sender_name, subject, created_at FROM messages WH
     </section>
     <section class="admin-card admin-dark">
         <h2>Gallery View</h2>
-        <p><?= $awaiting ?> artwork<?= $awaiting === 1 ? ' is' : 's are' ?> waiting for review.<br>Check the details before publishing.</p>
+        <p><?= $awaiting ?> submission<?= $awaiting === 1 ? ' is' : 's are' ?> waiting for review.<br>Check the details before publishing.</p>
         <a class="btn-white" href="admin-review.php">Review submissions &rarr;</a>
     </section>
 </div>

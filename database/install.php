@@ -97,3 +97,4 @@ foreach (['schema.sql', 'seed.sql'] as $file) {
 
 echo "\nDone. Database '{$cfg['name']}' is ready.\n";
 echo "Demo logins:  admin@vela.test / Admin1234   and   alya@vela.test / User1234\n";
+echo "Artist accounts: e.g. makoto@vela.test / Artist1234 (every artist has one)\n";

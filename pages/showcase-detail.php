@@ -32,7 +32,7 @@ require __DIR__ . '/../includes/header.php';
 
             <div class="sv-info">
                 <h1><?= e($show['title']) ?></h1>
-                <p class="sv-by">By : <a href="artist-profile.php?id=<?= (int) $show['artist_id'] ?>"><?= e($show['by']) ?></a></p>
+                <p class="sv-by">By : <?= artist_link((int) $show['artist_id'], $show['by']) ?></p>
                 <p class="sv-desc"><?= e($show['description']) ?></p>
             </div>
         </div>

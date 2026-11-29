@@ -49,6 +49,9 @@ if (isset($targets[$key])) {
         reply(400, ['error' => 'bad id']);
     }
     $pdo = db();
+    if ($key === 'toggle_follow' && $user['artist_id'] === $id) {
+        reply(400, ['error' => "you can't follow yourself"]);
+    }
     $del = $pdo->prepare("DELETE FROM $table WHERE user_id = ? AND $column = ?");
     $del->execute([$user['id'], $id]);
     $on = false;

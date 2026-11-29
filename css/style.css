@@ -870,3 +870,31 @@ main.admin-main { flex: 1; min-width: 0; max-width: none; margin: 0; padding: 32
     .admin-brand { display: none; }
     .modal-row { grid-template-columns: 1fr; }
 }
+
+/* ---------- Users, public profiles, chats, contact ---------- */
+.pill-admin { background: #111; color: #fff; vertical-align: middle; }
+.avatar-sm { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 44px; height: 44px; overflow: hidden; border-radius: 50%; background: #111; color: #fff; }
+.avatar-sm img { width: 100%; height: 100%; object-fit: cover; }
+.avatar-sm .avatar-initials { font-size: .85rem; font-weight: 600; }
+.user-initials { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; background: #111; color: #fff; }
+.user-initials .avatar-initials { font-size: 1.6rem; font-weight: 600; }
+.user-initials.big .avatar-initials { font-size: 3.2rem; }
+.profile-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.profile-bio { margin: 0 0 6px; font-size: .78rem; color: #444; max-width: 560px; }
+.profile-private { margin: 0 0 8px; font-size: .74rem; color: #777; }
+.page-title.center .btn { margin-top: 14px; }
+.follow-list, .admin-pick { list-style: none; margin: 0; padding: 0; }
+.follow-list li, .admin-pick li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid #eee; }
+.follow-list li > div, .admin-pick li > div { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.follow-list small, .admin-pick small { font-size: .7rem; color: #777; }
+.btn-messages { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 10px; padding: 11px 16px; border: 1.5px solid #111; border-radius: 999px; font-size: .85rem; font-weight: 600; color: #111; background: #fff; }
+.btn-messages:hover { background: #111; color: #fff; }
+.chat-who { display: flex; align-items: center; gap: 12px; }
+.chat-who h2 a:hover { text-decoration: underline; }
+.related.right { align-self: flex-end; }
+.about-chip { align-self: flex-start; margin: 0; padding: 6px 12px; border-radius: 999px; background: #f1efe9; font-size: .72rem; }
+.kind-tabs { margin-bottom: 16px; }
+.admin-title-row + .kind-tabs { margin-top: 4px; }
+.tabs { flex-wrap: wrap; }
+.admin-pick li:last-child { border-bottom: 0; }
+.avatar-sm + div strong { font-size: .85rem; }

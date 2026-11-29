@@ -13,7 +13,7 @@ PHP + HTML + CSS + JavaScript site with a MySQL database (Laragon / phpMyAdmin).
 If your MySQL uses another user, password or port, change `includes/db_config.php`.
 Without phpMyAdmin you can also run `php database/install.php` from this folder.
 
-**Already imported Vela artspace#7?** Either import `vela_artspace.sql` again (starts fresh, erases your data), or keep your data and run `database/upgrade_from_7.sql` once (phpMyAdmin -> `vela_artspace` -> Import).
+**Upgrading from an earlier zip?** Import `vela_artspace.sql` again (starts fresh, erases your data). This version changes the chat tables and adds accounts for every artist, so there is no upgrade script for #8 -> #9 (`upgrade_from_7.sql` only covers #7 -> #8).
 
 Demo logins (change or delete them before the site goes online):
 
@@ -21,6 +21,10 @@ Demo logins (change or delete them before the site goes online):
 |---|---|---|
 | Admin | `admin@vela.test` | `Admin1234` |
 | Normal user (Alya) | `alya@vela.test` | `User1234` |
+| Normal user (Nadia) | `nadia@vela.test` | `User1234` |
+| Every artist, e.g. Makoto | `makoto@vela.test` (username as a slug, `@vela.test`) | `Artist1234` |
+
+Every artist already in the gallery has their own account (see **Users**). Ralph Edwards' account has no usable password.
 
 New people can register on the Sign up page.
 
@@ -56,12 +60,13 @@ New people can register on the Sign up page.
 |---|---|---|
 | Home | `home.php` | Home |
 | New (newly released artworks) | `new.php` | New |
-| Artists | `artists.php` | Artists |
+| Users (everyone, with Admin tag) | `users.php` | Users |
 | Artwork showcase | `showcase.php` | Artwork showcase |
 | Artspace Events | `events.php` | Artspace Events |
 | Artwork detail (one artwork) | `artwork-detail.php?id=N` | none |
 | Showcase detail (one showcase, with comments) | `showcase-detail.php?id=N` | Artwork showcase |
-| Artist profile | `artist-profile.php?id=N` | none |
+| Public profile of a user | `profile.php?id=USER_ID` (`artists.php` and `artist-profile.php` redirect here) | none |
+| Messages (private chats) | `messages.php` | none |
 | Event schedule | `event-schedule.php?id=N` | none |
 | Login / Sign up | `login.php`, `signup.php` | none |
 | Search results | `search.php?q=...` | none |
@@ -89,12 +94,22 @@ New people can register on the Sign up page.
 - Artist row / Go to Profile -> `artist-profile.php?id=N`. Event Schedule button -> `event-schedule.php?id=N`.
 - Login page "Sign up" -> sign up page. Sign up page "Login" -> login page.
 
-## Profile: Edit profile and post artworks
+## Profile: Edit profile, post artworks and events
 
-- **Edit profile** opens a popup to change your profile picture and username.
+- **Edit profile** opens a popup to change your profile picture, username and **display name**. The display name is also your artist name (it must be unique).
+- **My events** tab -> **Post event** (picture, title, location, date, time, description). Events are reviewed by admins exactly like artworks.
 - **My artworks** tab -> **Post artwork** (picture, title, medium, size, year, description). New artworks are `in_review` and only show on the New page after an admin approves them (admins publish straight away). Every posted artwork gets the poster as its artist (an artist profile is made on the first post).
 - Uploaded pictures are saved in `images/uploads/`. The same picture (checked by file content, `pictures.file_hash`) can't be uploaded twice. Max 5 MB; if bigger files fail, raise `upload_max_filesize` / `post_max_size` in php.ini.
 - Changes requested by an admin move an artwork to **Draft**; press **Send for review** to resubmit.
+
+## Users, search and chat
+
+- **Users** (`users.php`) lists everyone. Click a card for their public profile (picture, name, bio, followers, follow button, their published artworks and events).
+- The search bar finds artworks, showcases, events **and users**; a user result opens their profile.
+- Chats are private between two people (`conversations`, `chat_messages`, `chat_hidden` tables). Open them from **Messages** on your profile.
+- **Contact Us** -> **Chat with an admin** lets you pick which admin to message.
+- **Contact owner** (artwork page) and **Contact publisher** (event page) open a private chat with that person, with the artwork/event attached as "About:".
+- Admins read the same chats in Admin Space -> Messages.
 
 ## Admin Space (admins only: `admin.php`)
 
@@ -103,7 +118,8 @@ New people can register on the Sign up page.
 | Overview (`admin.php`) | Totals (artworks, users, events, awaiting review), recent artworks with a red **Delete** (asks "Are you sure?"), gallery activity |
 | All artworks (`admin-artworks.php`) | Every artwork, with Delete |
 | Users (`admin-users.php`) | Username, Joined at, Status (Admin/User), Action (Delete). **Only `admin@vela.test`** can make someone an admin or a normal user, or delete another admin. Change that account in `includes/config.php` (`SUPER_ADMIN_EMAIL`) |
-| Review Submissions (`admin-review.php`) | Awaiting review / Published / Drafts, one submission at a time: **Approve & publish** or **Request changes** |
+| Review Submissions (`admin-review.php`) | Artworks and Events tabs; Awaiting review / Published / Drafts, one submission at a time: **Approve & publish** or **Request changes** |
+| All events (`admin-events.php`) | Every event, with search and Delete |
 | Messages (`admin-messages.php`) | Inbox, reply, Ignore, Mark all as read |
 
 All admin buttons post to `admin-action.php`, which checks who is allowed, so the rules can't be skipped by editing the page.

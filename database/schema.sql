@@ -13,13 +13,20 @@
 --   * Liking an artwork / showcase  -> a row in artwork_likes / showcase_likes   (= "Saved artworks")
 --     Following an artist           -> a row in artist_follows                   (= "Following")
 --     Scheduling an event           -> a row in event_schedules                  (= "Scheduled events")
+--   * Every account has its own artist profile (users.artist_id), so every user can post artworks and
+--     events. Posts by normal users start as 'in_review' and only show on the website once an admin
+--     approves them (artworks.status / events.status).
+--   * Private chats: conversations + chat_messages (a chat is always between exactly two users).
 -- ============================================================
 
 CREATE DATABASE IF NOT EXISTS vela_artspace CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE vela_artspace;
 
 -- Remove old copies first so the file can be imported again (this erases the data!).
-DROP TABLE IF EXISTS message_replies;
+DROP TABLE IF EXISTS chat_hidden;
+DROP TABLE IF EXISTS chat_messages;
+DROP TABLE IF EXISTS conversations;
+DROP TABLE IF EXISTS message_replies;   -- (old tables from earlier versions)
 DROP TABLE IF EXISTS messages;
 DROP TABLE IF EXISTS comments;
 DROP TABLE IF EXISTS event_schedules;
@@ -48,7 +55,7 @@ CREATE TABLE users (
     avatar_path        VARCHAR(255) NULL,                     -- e.g. images/users/alya.jpg (NULL = show initials)
     is_admin           TINYINT(1)   NOT NULL DEFAULT 0,       -- 1 = admin (sees "Admin Overview")
     profile_visibility ENUM('private','public') NOT NULL DEFAULT 'private',
-    artist_id          INT UNSIGNED NULL,                     -- the artist profile used when this user posts artworks (made on the first post)
+    artist_id          INT UNSIGNED NULL,                     -- this person's own artist profile (made when the account is created): the artist name shown on their posts
     created_at         TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_users_username (username),
@@ -127,8 +134,13 @@ CREATE TABLE events (
     time_text   VARCHAR(80)  NOT NULL DEFAULT 'Time to be announced',
     venue       VARCHAR(120) NOT NULL DEFAULT 'Venue placeholder',
     description TEXT         NULL,
+    status      ENUM('draft','in_review','published') NOT NULL DEFAULT 'published', -- only 'published' events are shown on the website
+    submitted_by INT UNSIGNED NULL,                           -- the user who posted it = the publisher you can chat with
     created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (id)
+    PRIMARY KEY (id),
+    KEY idx_events_status (status),
+    CONSTRAINT fk_events_submitter FOREIGN KEY (submitted_by) REFERENCES users (id)
+        ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------------------
@@ -223,31 +235,44 @@ CREATE TABLE comments (
     CONSTRAINT chk_comments_one_target CHECK ((artwork_id IS NOT NULL AND showcase_id IS NULL) OR (artwork_id IS NULL AND showcase_id IS NOT NULL))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ---------- Admin inbox ----------
-CREATE TABLE messages (
-    id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    sender_name    VARCHAR(80)  NOT NULL,
-    sender_user_id INT UNSIGNED NULL,
-    subject        VARCHAR(120) NOT NULL,
-    body           TEXT         NOT NULL,
-    artwork_id     INT UNSIGNED NULL,                         -- "Related artwork" card (optional)
-    is_read        TINYINT(1)   NOT NULL DEFAULT 0,
-    is_ignored     TINYINT(1)   NOT NULL DEFAULT 0,
-    created_at     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (id),
-    KEY idx_messages_created (created_at),
-    CONSTRAINT fk_messages_user    FOREIGN KEY (sender_user_id) REFERENCES users (id)    ON DELETE SET NULL,
-    CONSTRAINT fk_messages_artwork FOREIGN KEY (artwork_id)     REFERENCES artworks (id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE message_replies (
+-- ------------------------------------------------------------
+-- Private chats (any user <-> any user, e.g. a visitor and an admin, or a buyer and an artist).
+-- A conversation is ONE pair of users: user_one is always the smaller id, so a pair can't exist twice.
+-- ------------------------------------------------------------
+CREATE TABLE conversations (
     id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    message_id INT UNSIGNED NOT NULL,
-    admin_id   INT UNSIGNED NULL,
-    body       TEXT         NOT NULL,
+    user_one   INT UNSIGNED NOT NULL,
+    user_two   INT UNSIGNED NOT NULL,
     created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    KEY idx_replies_message (message_id),
-    CONSTRAINT fk_replies_message FOREIGN KEY (message_id) REFERENCES messages (id) ON DELETE CASCADE,
-    CONSTRAINT fk_replies_admin   FOREIGN KEY (admin_id)   REFERENCES users (id)    ON DELETE SET NULL
+    UNIQUE KEY uq_conversation_pair (user_one, user_two),
+    CONSTRAINT chk_conversation_order CHECK (user_one < user_two),
+    CONSTRAINT fk_conversations_one FOREIGN KEY (user_one) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_conversations_two FOREIGN KEY (user_two) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE chat_messages (
+    id              INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    conversation_id INT UNSIGNED NOT NULL,
+    sender_id       INT UNSIGNED NOT NULL,
+    body            TEXT         NOT NULL,
+    artwork_id      INT UNSIGNED NULL,                        -- "Related artwork" card (when started with Contact owner)
+    event_id        INT UNSIGNED NULL,                        -- "Related event" card (when started with Contact publisher)
+    read_at         DATETIME     NULL DEFAULT NULL,           -- NULL = the other person has not read it yet
+    created_at      TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_chat_conversation (conversation_id, created_at),
+    CONSTRAINT fk_chat_conversation FOREIGN KEY (conversation_id) REFERENCES conversations (id) ON DELETE CASCADE,
+    CONSTRAINT fk_chat_sender       FOREIGN KEY (sender_id)       REFERENCES users (id)         ON DELETE CASCADE,
+    CONSTRAINT fk_chat_artwork      FOREIGN KEY (artwork_id)      REFERENCES artworks (id)      ON DELETE SET NULL,
+    CONSTRAINT fk_chat_event        FOREIGN KEY (event_id)        REFERENCES events (id)        ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- "Ignore": hides a chat from ONE person's inbox until a new message arrives.
+CREATE TABLE chat_hidden (
+    conversation_id INT UNSIGNED NOT NULL,
+    user_id         INT UNSIGNED NOT NULL,
+    PRIMARY KEY (conversation_id, user_id),
+    CONSTRAINT fk_chat_hidden_conversation FOREIGN KEY (conversation_id) REFERENCES conversations (id) ON DELETE CASCADE,
+    CONSTRAINT fk_chat_hidden_user         FOREIGN KEY (user_id)         REFERENCES users (id)         ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

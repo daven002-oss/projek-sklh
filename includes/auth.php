@@ -49,7 +49,14 @@ function current_user(): ?array
         return null;
     }
 
-    $stmt = db()->prepare('SELECT * FROM users WHERE id = ?');
+    // 'photo' = their own picture, or (for the gallery's artists) their artist photo
+    $stmt = db()->prepare(
+        "SELECT u.*, COALESCE(u.avatar_path, prof.path, thumb.path) AS photo
+           FROM users u
+           LEFT JOIN pictures prof  ON prof.owner_type  = 'artist_profile' AND prof.owner_id  = u.artist_id
+           LEFT JOIN pictures thumb ON thumb.owner_type = 'artist_thumb'   AND thumb.owner_id = u.artist_id
+          WHERE u.id = ?"
+    );
     $stmt->execute([(int) $_SESSION['user_id']]);
     $row = $stmt->fetch();
     if (!$row) {                       // the account was deleted: log out
@@ -72,7 +79,7 @@ function current_user(): ?array
         'location'        => (string) $row['location'],
         'joined'          => date('F Y', strtotime($row['created_at'])),
         'email'           => $row['email'],
-        'avatar'          => (string) $row['avatar_path'],
+        'avatar'          => (string) $row['photo'],
         'is_admin'        => (bool) $row['is_admin'],
         'visibility'      => $row['profile_visibility'],
         'artist_id'       => $row['artist_id'] === null ? null : (int) $row['artist_id'],
