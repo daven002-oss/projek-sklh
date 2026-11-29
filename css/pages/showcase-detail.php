@@ -1,8 +1,13 @@
 <?php
 /*
  * One showcase.   showcase-detail.php?id=3  shows showcase #3.
- * Placeholder page: change its words and picture in $showcases in includes/data.php.
- * Not part of the header menu, so no menu item is underlined.
+ * Every picture on the Artwork showcase page opens this page.
+ *
+ *  - Not logged in: picture, title, artist, description and the comments (read only).
+ *  - Logged in:     the same, plus a "Comment..." box and a Profile button in the header.
+ *                   Nobody can be logged in until the database exists (see includes/auth.php).
+ *
+ * Change the words and picture of a showcase in $showcases in includes/data.php.
  */
 require_once __DIR__ . '/../includes/init.php';
 
@@ -14,28 +19,27 @@ if (!$show) {
 }
 
 $pageTitle  = $show ? $show['title'] : 'Showcase not found';
-$activePage = '';
+$activePage = 'showcase';   // "Artwork showcase" stays underlined in the header
 require __DIR__ . '/../includes/header.php';
 ?>
 
-<div class="page-title">
-    <h1>Artwork Showcase</h1>
-</div>
-
 <?php if ($show): ?>
-    <section class="detail detail-wide">
-        <div class="media r-53"><?= render_image($show['image'], $show['title']) ?></div>
+    <section class="showcase-view">
+        <div class="sv-top">
+            <div class="media r-53 sv-image"><?= render_image($show['image'], $show['title']) ?></div>
 
-        <div class="detail-info">
-            <p class="by">By : <?= e($show['by']) ?></p>
-            <h2><?= e($show['title']) ?></h2>
-            <p class="specs">
-                Location: <?= e($show['location']) ?><br>
-                Dates: <?= e($show['dates']) ?>
-            </p>
-            <p class="desc"><?= e($show['description']) ?></p>
-            <a class="btn" href="showcase.php">Back to showcase</a>
+            <div class="sv-info">
+                <h1><?= e($show['title']) ?></h1>
+                <p class="sv-by">By : <?= e($show['by']) ?></p>
+                <p class="sv-desc"><?= e($show['description']) ?></p>
+            </div>
         </div>
+
+        <?php
+        $comments      = $show['comments'];
+        $commentAction = 'showcase-detail.php?id=' . (int) $show['id'];
+        require __DIR__ . '/../includes/comments.php';
+        ?>
     </section>
 <?php else: ?>
     <p class="empty-state">We couldn't find that showcase. <a href="showcase.php"><u>Back to the showcase</u></a></p>
