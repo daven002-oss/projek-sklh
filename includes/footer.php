@@ -1,6 +1,5 @@
 <?php
-// Shared footer - used by every page. Closes the <main> that header.php opened
-// (the admin pages close their own <main>, they set $adminLayout = true).
+// Shared footer - used by every page. Closes the <main> that header.php opened.
 $footerBgFile = dirname(__DIR__) . '/' . $footerBg;
 $footerStyle  = is_file($footerBgFile) ? ' style="background-image:url(\'../' . e($footerBg) . '\')"' : '';
 $thisPage     = basename($_SERVER['SCRIPT_NAME']);
@@ -11,7 +10,7 @@ $footerLinks = [
     'privacy.php' => 'Privacy &amp; Policy',
 ];
 ?>
-<?php if (empty($adminLayout)): ?></main><?php endif; ?>
+</main>
 
 <footer class="site-footer"<?= $footerStyle ?>>
     <div class="footer-inner">
@@ -41,8 +40,6 @@ $footerLinks = [
         </div>
     </div>
 </footer>
-
-<?php if (empty($adminLayout) && is_logged_in()) { require __DIR__ . '/report_dialog.php'; } ?>
 
 <script src="../js/main.js"></script>
 </body>

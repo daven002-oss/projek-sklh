@@ -1,25 +1,27 @@
 <?php
 /*
  * Search results (the header search box sends you here).   search.php?q=green
- * Looks through artwork titles, users (display name or username) and showcase titles.
+ * Looks through artwork titles/artists, artist names and showcase titles.
  * Not part of the header menu, so no menu item is underlined.
  */
 require_once __DIR__ . '/../includes/init.php';
 
 $q = trim((string) ($_GET['q'] ?? ''));
 
-$foundArtworks = $foundUsers = $foundShowcases = [];
+$foundArtworks = $foundArtists = $foundShowcases = [];
 if ($q !== '') {
     $foundArtworks = array_filter($artworks, function ($a) use ($q) {
         return $a['section'] !== 'profile'
             && (stripos($a['title'], $q) !== false || stripos($a['artist'], $q) !== false);
     });
-    $foundUsers = load_users('WHERE u.display_name LIKE ? OR u.username LIKE ?', [like_term($q), like_term($q)], 'u.display_name, u.id');
+    $foundArtists = array_filter($artists, function ($a) use ($q) {
+        return stripos($a['name'], $q) !== false;
+    });
     $foundShowcases = array_filter($showcases, function ($s) use ($q) {
         return stripos($s['title'], $q) !== false || stripos($s['by'], $q) !== false;
     });
 }
-$total = count($foundArtworks) + count($foundUsers) + count($foundShowcases);
+$total = count($foundArtworks) + count($foundArtists) + count($foundShowcases);
 
 $pageTitle  = 'Search';
 $activePage = '';
@@ -53,23 +55,13 @@ require __DIR__ . '/../includes/header.php';
     </section>
 <?php endif; ?>
 
-<?php if ($foundUsers): ?>
-    <h2 class="result-head">Users</h2>
-    <section class="row-list">
-        <?php foreach ($foundUsers as $user): ?>
-            <?php $profileUrl = 'profile.php?id=' . (int) $user['id']; ?>
-            <article class="artist-row">
-                <a href="<?= e($profileUrl) ?>" class="media r-11" aria-label="Open <?= e($user['name']) ?>'s profile">
-                    <?= $user['avatar'] !== '' ? render_image($user['avatar'], $user['name']) : '<span class="user-initials">' . avatar_html(['name' => $user['name'], 'avatar' => '']) . '</span>' ?>
-                </a>
-                <div>
-                    <h3><a href="<?= e($profileUrl) ?>"><?= e($user['name']) ?></a></h3>
-                    <p>@<?= e($user['username']) ?> &middot; Joined <?= e($user['joined']) ?></p>
-                </div>
-                <a class="btn" href="<?= e($profileUrl) ?>">Go to Profile</a>
-            </article>
+<?php if ($foundArtists): ?>
+    <h2 class="result-head">Artists</h2>
+    <ul class="result-list">
+        <?php foreach ($foundArtists as $artist): ?>
+            <li><a href="artist-profile.php?id=<?= (int) $artist['id'] ?>"><?= e($artist['name']) ?></a></li>
         <?php endforeach; ?>
-    </section>
+    </ul>
 <?php endif; ?>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

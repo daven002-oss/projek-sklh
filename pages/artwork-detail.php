@@ -3,15 +3,12 @@
  * Artwork detail page.
  *   artwork-detail.php        -> shows artwork #1 (this is what the header link opens)
  *   artwork-detail.php?id=5   -> shows artwork #5
- * To change the words or picture of an artwork, edit it in the database (phpMyAdmin).
+ * To change the words or picture of an artwork, edit it in includes/data.php.
  */
 require_once __DIR__ . '/../includes/init.php';
 
 $id  = isset($_GET['id']) ? (int) $_GET['id'] : 1;
 $art = find_by_id($artworks, $id);
-if ($art) {
-    handle_comment_post('artwork', (int) $art['id']);   // saves a new comment, if one was just sent
-}
 
 if (!$art) {
     http_response_code(404);
@@ -20,7 +17,6 @@ if (!$art) {
 $pageTitle  = $art ? $art['title'] : 'Artwork not found';
 $activePage = '';   // not in the header menu any more, so nothing is underlined
 require __DIR__ . '/../includes/header.php';
-echo flash_html();
 ?>
 
 <div class="page-title">
@@ -33,31 +29,28 @@ echo flash_html();
 
         <div class="detail-info">
             <p class="by">
-                <?= artist_link((int) $art['artist_id'], $art['artist']) ?>
+                <?php if ($art['artist_id']): ?>
+                    <a href="artist-profile.php?id=<?= (int) $art['artist_id'] ?>"><?= e($art['artist']) ?></a>
+                <?php else: ?>
+                    <?= e($art['artist']) ?>
+                <?php endif; ?>
             </p>
             <h2><?= e($art['title']) ?></h2>
             <p class="specs">
-                Size: <?= e($art['size'] !== '' ? $art['size'] : '-') ?><br>
-                Medium: <?= e($art['medium'] !== '' ? $art['medium'] : '-') ?><br>
-                Year: <?= e($art['year'] !== '' ? $art['year'] : '-') ?><br>
-                Location: <?= e($art['location'] !== '' ? $art['location'] : '-') ?>
+                Size: <?= e($art['size']) ?><br>
+                Medium: <?= e($art['medium']) ?><br>
+                Year: <?= e($art['year']) ?><br>
+                Location: <?= e($art['location']) ?>
             </p>
             <p class="desc"><?= e($art['description']) ?></p>
             <p class="price"><?= e($art['price']) ?></p>
-            <?php
-            // "Contact owner" opens a private chat with the artist (the account behind this artwork's artist profile).
-            $ownerId = artist_user_id((int) $art['artist_id']);
-            $meNow   = current_user();
-            ?>
-            <?php if ($ownerId !== null && (!$meNow || $meNow['id'] !== $ownerId)): ?>
-                <a class="btn" href="<?= $meNow ? 'messages.php?with=' . $ownerId . '&amp;artwork=' . (int) $art['id'] : 'login.php' ?>">Contact owner</a>
-            <?php endif; ?>
-            <?= report_button('artwork', (int) $art['id'], 'the artwork "' . $art['title'] . '"', $ownerId) ?>
+            <button class="btn" type="button">Contact owner</button>
         </div>
     </section>
 
     <?php
-    $comments      = get_comments('artwork', (int) $art['id']);
+    // Every artwork gets the placeholder comments unless it has its own 'comments' list in data.php.
+    $comments      = $art['comments'] ?? $defaultComments;
     $commentAction = 'artwork-detail.php?id=' . (int) $art['id'];
     require __DIR__ . '/../includes/comments.php';
     ?>

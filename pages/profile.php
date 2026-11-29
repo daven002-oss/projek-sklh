@@ -67,7 +67,7 @@ echo flash_html();
                     <button class="btn<?= $following ? ' following' : '' ?>" type="button" data-follow-artist="<?= (int) $person['artist_id'] ?>" aria-pressed="<?= $following ? 'true' : 'false' ?>"><?= $following ? 'Following' : 'Follow' ?></button>
                 <?php endif; ?>
                 <a class="btn btn-line" href="<?= $me ? 'messages.php?with=' . (int) $person['id'] : 'login.php' ?>">Message</a>
-                <?= report_button('user', (int) $person['id'], 'the account ' . $person['display_name'], (int) $person['id'], 'btn-report') ?>
+                <?= report_button('user', (int) $person['id'], 'the account ' . $person['name'], (int) $person['id'], 'btn-report') ?>
             </div>
         </div>
     </section>
