@@ -8,3 +8,4 @@ require_once __DIR__ . '/uploads.php';
 require_once __DIR__ . '/chat.php';
 require_once __DIR__ . '/reports.php';
 require_once __DIR__ . '/data.php';
+require_once __DIR__ . '/community.php';

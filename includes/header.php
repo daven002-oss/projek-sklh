@@ -65,6 +65,7 @@ $searchQuery  = isset($_GET['q']) && basename($_SERVER['SCRIPT_NAME']) === 'sear
                 </button>
             </form>
             <?php if (is_logged_in()): ?>
+                <a class="notification-link" href="notifications.php" aria-label="Notifications">Notifications<?php $noticeCount = notification_unread_count(current_user()['id']); ?><?= $noticeCount ? ' <span class="notification-count">' . $noticeCount . '</span>' : '' ?></a>
                 <!-- Logged in: the Login button becomes a round button with your profile picture. -->
                 <a class="btn-profile" href="user-profile.php" aria-label="Your profile" title="Your profile"><?= avatar_html(current_user()) ?></a>
             <?php else: ?>

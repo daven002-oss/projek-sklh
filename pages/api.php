@@ -63,6 +63,38 @@ if (isset($targets[$key])) {
             reply(404, ['error' => 'not found']); // that artwork/artist/event does not exist
         }
     }
+    if ($on) {
+        $recipient = null;
+        $message = '';
+        $url = 'user-profile.php';
+        $type = 'like';
+        if ($key === 'toggle_like:artwork') {
+            $q = $pdo->prepare('SELECT submitted_by, title FROM artworks WHERE id = ?');
+            $q->execute([$id]); $target = $q->fetch();
+            $recipient = $target ? (int) ($target['submitted_by'] ?? 0) : 0;
+            $message = 'liked your artwork ' . ($target['title'] ?? '');
+            $url = 'artwork-detail.php?id=' . $id;
+        } elseif ($key === 'toggle_like:showcase') {
+            $q = $pdo->prepare('SELECT u.id, s.title FROM showcases s JOIN users u ON u.artist_id=s.artist_id WHERE s.id=?');
+            $q->execute([$id]); $target = $q->fetch();
+            $recipient = $target ? (int) $target['id'] : 0;
+            $message = 'liked your showcase ' . ($target['title'] ?? '');
+            $url = 'showcase-detail.php?id=' . $id;
+        } elseif ($key === 'toggle_follow') {
+            $q = $pdo->prepare('SELECT u.id FROM users u WHERE u.artist_id=?');
+            $q->execute([$id]); $recipient = (int) ($q->fetchColumn() ?: 0);
+            $message = 'started following your artist profile';
+            $type = 'follow';
+            $url = 'profile.php?id=' . (int) ($recipient ?: 0);
+        } elseif ($key === 'toggle_schedule') {
+            $q = $pdo->prepare('SELECT submitted_by, title FROM events WHERE id=?');
+            $q->execute([$id]); $target = $q->fetch();
+            $recipient = (int) ($target['submitted_by'] ?? 0);
+            $message = 'scheduled your event ' . ($target['title'] ?? '');
+            $url = 'event-schedule.php?id=' . $id;
+        }
+        if ($recipient) notification_create($recipient, $user['id'], $type, $user['name'] . ' ' . $message, $url);
+    }
     $out = ['ok' => true, 'on' => $on];
     if ($action === 'toggle_follow') {
         $count = $pdo->prepare('SELECT COUNT(*) FROM artist_follows WHERE artist_id = ?');

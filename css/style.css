@@ -963,3 +963,8 @@ main.admin-main { flex: 1; min-width: 0; max-width: none; margin: 0; padding: 32
 /* ---------- Keyboard focus: one consistent ring ---------- */
 :where(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid #111; outline-offset: 2px; }
 .site-footer :where(a):focus-visible, .admin-side :where(a, button):focus-visible { outline-color: #888; }
+
+/* V14 community extensions */
+.notification-link{font-size:12px;font-weight:600;color:inherit;text-decoration:none;white-space:nowrap}
+.notification-count{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:20px;background:#222;color:#fff;font-size:10px}
+.check-row{display:inline-flex;align-items:center;gap:8px;margin:8px 16px 14px 0;font-size:13px}

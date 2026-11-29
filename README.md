@@ -140,3 +140,18 @@ All admin buttons post to `admin-action.php`, which checks who is allowed, so th
 - Showcase and artwork pages get a **Comment...** box for logged-in visitors.
 - Home slider pictures are `images/hero/hero-1..3.jpg` (list in `includes/data.php`); the logo is `images/logo.png` (set in `includes/config.php`). Privacy & Policy text lives in `pages/privacy.php`; it describes what the code really does (cookies, uploads, chats, deletion), so update it whenever you add a feature that changes how data is handled (email sending, analytics, password reset, self-service account deletion) and change its "Last updated" date.
 - Still to do: the "Forgot password?" link does nothing yet.
+
+
+## V14 community/admin extensions
+
+For an existing V14 database, import `database/upgrade_from_14.sql` once in phpMyAdmin
+after selecting the `vela_artspace` database. This migration adds notification storage,
+notification preferences, admin activity logs, submission feedback history, and artwork
+collections. It does not erase existing website data.
+
+New pages:
+- `notifications.php` — notification center and preferences.
+- `admin-activity-logs.php` — admin-only audit log (also linked in Admin Space).
+
+The fresh-install `database/schema.sql` also includes these tables. Do not run the
+fresh-install schema against a database with data because it intentionally resets tables.

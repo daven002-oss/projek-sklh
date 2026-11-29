@@ -23,6 +23,7 @@ $adminNav = [
     'users'    => ['Users',              'admin-users.php'],
     'review'   => ['Review Submissions', 'admin-review.php'],
     'reports'  => ['Reports',            'admin-reports.php'],
+    'logs'     => ['Activity Logs',      'admin-activity-logs.php'],
     'messages' => ['Messages',           'admin-messages.php'],
 ];
 
