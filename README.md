@@ -13,7 +13,17 @@ PHP + HTML + CSS + JavaScript site with a MySQL database (Laragon / phpMyAdmin).
 If your MySQL uses another user, password or port, change `includes/db_config.php`.
 Without phpMyAdmin you can also run `php database/install.php` from this folder.
 
-**Upgrading from an earlier zip?** Import `vela_artspace.sql` again (starts fresh, erases your data). Newer versions changed the chat tables, added accounts for every artist and added the `reports` table, so there is no upgrade script after #8 (`upgrade_from_7.sql` only covers #7 -> #8).
+### Fresh install or upgrade?
+
+- **Fresh install (no `vela_artspace` database yet, or you don't mind losing its data):** import `database/vela_artspace.sql` as described above. It is `schema.sql` + `seed.sql` in one file and creates all 21 tables. **It deletes and re-creates the tables, so never import it into a database whose data you want to keep.**
+- **Existing database you want to keep:** do NOT re-import `vela_artspace.sql`. First check what the database has. In phpMyAdmin select `vela_artspace` -> **SQL** and run this (it only reads):
+
+      SELECT table_name FROM information_schema.tables WHERE table_schema = 'vela_artspace' ORDER BY table_name;
+
+  A complete database has these 21 tables: `admin_activity_logs`, `artist_follows`, `artists`, `artwork_likes`, `artworks`, `chat_hidden`, `chat_messages`, `collection_artworks`, `collections`, `comments`, `conversations`, `event_schedules`, `events`, `notification_preferences`, `notifications`, `pictures`, `reports`, `showcase_likes`, `showcases`, `submission_feedback`, `users`.
+  - All 21 listed: nothing to install.
+  - Only some of `admin_activity_logs`, `notification_preferences`, `notifications`, `submission_feedback`, `collections`, `collection_artworks` are missing: run `database/upgrade_from_14.sql` once (select `vela_artspace` -> **Import**). It only uses `CREATE TABLE IF NOT EXISTS`, so it adds the missing tables and never touches existing data.
+  - Any other table is missing (or an old `messages` / `message_replies` table is still there): the database is from an older version. Don't import anything yet; compare it with `database/schema.sql` first (`upgrade_from_7.sql` only covers #7 -> #8).
 
 Demo logins (change or delete them before the site goes online):
 
@@ -140,3 +150,8 @@ All admin buttons post to `admin-action.php`, which checks who is allowed, so th
 - Showcase and artwork pages get a **Comment...** box for logged-in visitors.
 - Home slider pictures are `images/hero/hero-1..3.jpg` (list in `includes/data.php`); the logo is `images/logo.png` (set in `includes/config.php`). Privacy & Policy text lives in `pages/privacy.php`; it describes what the code really does (cookies, uploads, chats, deletion), so update it whenever you add a feature that changes how data is handled (email sending, analytics, password reset, self-service account deletion) and change its "Last updated" date.
 - Still to do: the "Forgot password?" link does nothing yet.
+
+
+## V14 community/admin extensions
+
+`database/upgrade_from_14.sql` adds the tables for notifications, notification preferences, admin activity logs, submission feedback history and artwork collections to an existing database that does not have them yet (see **Fresh install or upgrade?** above). It does not erase existing website data. A fresh install of `vela_artspace.sql` already includes these tables.
