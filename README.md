@@ -20,9 +20,9 @@ Without phpMyAdmin you can also run `php database/install.php` from this folder.
 
       SELECT table_name FROM information_schema.tables WHERE table_schema = 'vela_artspace' ORDER BY table_name;
 
-  A complete database has these 21 tables: `admin_activity_logs`, `artist_follows`, `artists`, `artwork_likes`, `artworks`, `chat_hidden`, `chat_messages`, `collection_artworks`, `collections`, `comments`, `conversations`, `event_schedules`, `events`, `notification_preferences`, `notifications`, `pictures`, `reports`, `showcase_likes`, `showcases`, `submission_feedback`, `users`.
-  - All 21 listed: nothing to install.
-  - Only some of `admin_activity_logs`, `notification_preferences`, `notifications`, `submission_feedback`, `collections`, `collection_artworks` are missing: run `database/upgrade_from_14.sql` once (select `vela_artspace` -> **Import**). It only uses `CREATE TABLE IF NOT EXISTS`, so it adds the missing tables and never touches existing data.
+  A complete database has these 19 tables: `admin_activity_logs`, `artist_follows`, `artists`, `artwork_likes`, `artworks`, `chat_hidden`, `chat_messages`, `collection_artworks`, `collections`, `comments`, `conversations`, `event_schedules`, `events`, `pictures`, `reports`, `showcase_likes`, `showcases`, `submission_feedback`, `users`.
+  - All 19 listed: nothing to install.
+  - Only some of `admin_activity_logs`, `submission_feedback`, `collections`, `collection_artworks` are missing: run `database/upgrade_from_14.sql` once (select `vela_artspace` -> **Import**). It only uses `CREATE TABLE IF NOT EXISTS`, so it adds the missing tables and never touches existing data.
   - Any other table is missing (or an old `messages` / `message_replies` table is still there): the database is from an older version. Don't import anything yet; compare it with `database/schema.sql` first (`upgrade_from_7.sql` only covers #7 -> #8).
 
 Demo logins (change or delete them before the site goes online):
@@ -154,4 +154,6 @@ All admin buttons post to `admin-action.php`, which checks who is allowed, so th
 
 ## V14 community/admin extensions
 
-`database/upgrade_from_14.sql` adds the tables for notifications, notification preferences, admin activity logs, submission feedback history and artwork collections to an existing database that does not have them yet (see **Fresh install or upgrade?** above). It does not erase existing website data. A fresh install of `vela_artspace.sql` already includes these tables.
+`database/upgrade_from_14.sql` adds the tables for admin activity logs, submission feedback history and artwork collections to an existing database that does not have them yet (see **Fresh install or upgrade?** above). It does not erase existing website data. A fresh install of `vela_artspace.sql` already includes these tables.
+
+Notifications were removed (no menu link, page, preferences or alerts). If your database still has the old `notifications` and `notification_preferences` tables, `database/remove_notifications.sql` drops them (optional).

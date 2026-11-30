@@ -107,13 +107,6 @@ switch ($action) {
             $feedbackNote = trim((string) ($_POST['feedback_note'] ?? ''));
             $pdo->prepare('INSERT INTO submission_feedback (content_type, content_id, admin_id, decision, note) VALUES (?, ?, ?, ?, ?)')
                 ->execute([$table === 'events' ? 'event' : 'artwork', $id, $me['id'], $feedbackDecision, mb_substr($feedbackNote, 0, 1000)]);
-            $ownerQuery = $pdo->prepare("SELECT submitted_by, title FROM $table WHERE id = ?");
-            $ownerQuery->execute([$id]);
-            $owner = $ownerQuery->fetch();
-            if ($owner && $owner['submitted_by']) {
-                $notice = $feedbackDecision === 'approved' ? 'Your submission was approved.' : 'Your submission needs changes before it can be published.';
-                notification_create((int) $owner['submitted_by'], $me['id'], 'review', $notice . ' ' . $owner['title'], 'user-profile.php?tab=' . ($table === 'events' ? 'events' : 'artworks'));
-            }
             flash_set($newStatus === 'published' ? $noun . ' approved and published.' : $noun . ' moved to drafts (changes requested).');
         }
         break;

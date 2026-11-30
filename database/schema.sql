@@ -27,8 +27,6 @@ DROP TABLE IF EXISTS collection_artworks;
 DROP TABLE IF EXISTS collections;
 DROP TABLE IF EXISTS submission_feedback;
 DROP TABLE IF EXISTS admin_activity_logs;
-DROP TABLE IF EXISTS notification_preferences;
-DROP TABLE IF EXISTS notifications;
 DROP TABLE IF EXISTS reports;
 DROP TABLE IF EXISTS chat_hidden;
 DROP TABLE IF EXISTS chat_messages;
@@ -318,31 +316,6 @@ CREATE TABLE chat_hidden (
 
 
 -- Community and administration extensions (V14+)
-CREATE TABLE notifications (
-    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    user_id INT UNSIGNED NOT NULL,
-    actor_id INT UNSIGNED NULL,
-    type VARCHAR(40) NOT NULL,
-    message VARCHAR(255) NOT NULL,
-    url VARCHAR(255) NOT NULL DEFAULT 'user-profile.php',
-    read_at DATETIME NULL,
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (id),
-    KEY idx_notifications_user (user_id, read_at, created_at),
-    CONSTRAINT fk_notifications_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    CONSTRAINT fk_notifications_actor FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE notification_preferences (
-    user_id INT UNSIGNED NOT NULL,
-    likes_enabled TINYINT(1) NOT NULL DEFAULT 1,
-    follows_enabled TINYINT(1) NOT NULL DEFAULT 1,
-    comments_enabled TINYINT(1) NOT NULL DEFAULT 1,
-    messages_enabled TINYINT(1) NOT NULL DEFAULT 1,
-    PRIMARY KEY (user_id),
-    CONSTRAINT fk_notification_preferences_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 CREATE TABLE admin_activity_logs (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     admin_id INT UNSIGNED NULL,
